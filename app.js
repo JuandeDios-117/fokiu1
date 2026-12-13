@@ -115,6 +115,7 @@ function fmtDateTime(dt) {
 function statusPill(s) {
   if (s === 'Activo') return '<span class="pill pill-green">ACTIVO</span>';
   if (s === 'Vence pronto') return '<span class="pill pill-yellow">VENCE PRONTO</span>';
+  if (s === 'Cortesía') return '<span class="pill pill-orange">CORTESÍA (3D)</span>';
   if (s === 'Expirado') return '<span class="pill pill-red">EXPIRADO</span>';
   return '<span class="pill pill-blue">DISPONIBLE</span>';
 }
@@ -123,8 +124,16 @@ function applyStatusBadge(el, s) {
   if (!el) return;
   if (s === 'Activo') { el.className = 'pill pill-green'; el.textContent = 'ACTIVO'; }
   else if (s === 'Vence pronto') { el.className = 'pill pill-yellow'; el.textContent = 'VENCE PRONTO'; }
+  else if (s === 'Cortesía') { el.className = 'pill pill-orange'; el.textContent = 'CORTESÍA (3D)'; }
   else if (s === 'Expirado') { el.className = 'pill pill-red'; el.textContent = 'EXPIRADO'; }
   else { el.className = 'pill pill-blue'; el.textContent = 'DISPONIBLE'; }
+}
+
+function formatGraceText(b) {
+  if (!b || b.status !== 'Cortesía') return '';
+  const gLeft = Number(b.grace_days_left ?? 0);
+  if (gLeft <= 0) return 'Último día de cortesía';
+  return `${gLeft}d de cortesía`;
 }
 
 function getDiscordRoleLabel(roleId) {
@@ -525,23 +534,27 @@ async function loadBusinesses() {
 
 function renderAdminDashboard() {
   const disp = businesses.filter((b) => b.status === 'Disponible');
-  const pronto = businesses.filter((b) => b.status === 'Vence pronto');
+  const prontoOnly = businesses.filter((b) => b.status === 'Vence pronto');
+  const cortesia = businesses.filter((b) => b.status === 'Cortesía');
+  const prontoYCortesia = [...cortesia, ...prontoOnly];
   const exp = businesses.filter((b) => b.status === 'Expirado');
   const act = businesses.filter((b) => b.status === 'Activo');
 
   document.getElementById('kpi-total').textContent = businesses.length;
   document.getElementById('kpi-disp').textContent = disp.length;
-  document.getElementById('kpi-pronto').textContent = pronto.length;
+  document.getElementById('kpi-pronto').textContent = prontoYCortesia.length;
   document.getElementById('kpi-exp').textContent = exp.length;
 
   document.getElementById('fc-todos').textContent = businesses.length;
   document.getElementById('fc-act').textContent = act.length;
-  document.getElementById('fc-pro').textContent = pronto.length;
+  document.getElementById('fc-pro').textContent = prontoOnly.length;
+  const fcCor = document.getElementById('fc-cor');
+  if (fcCor) fcCor.textContent = cortesia.length;
   document.getElementById('fc-exp').textContent = exp.length;
   document.getElementById('fc-dis').textContent = disp.length;
 
   document.getElementById('col-count-disp').textContent = disp.length;
-  document.getElementById('col-count-pronto').textContent = pronto.length;
+  document.getElementById('col-count-pronto').textContent = prontoYCortesia.length;
   document.getElementById('col-count-exp').textContent = exp.length;
 
   const prin = isPrincipal();
@@ -552,12 +565,21 @@ function renderAdminDashboard() {
       <div class="mini-biz-actions">${prin ? `<button class="btn btn-sm" onclick="openBusinessModal(${b.id})">✏️ Editar / Asignar</button><button class="btn btn-red btn-sm" onclick="deleteBusiness(${b.id})">🗑️</button>` : '<span class="muted">Disponible</span>'}</div>
     </div>`).join('') : '<div class="muted text-center" style="padding:28px;">No hay negocios disponibles.</div>';
 
-  document.getElementById('col-list-pronto').innerHTML = pronto.length ? pronto.map((b) => `
-    <div class="mini-biz-card">
+  document.getElementById('col-list-pronto').innerHTML = prontoYCortesia.length ? prontoYCortesia.map((b) => {
+    const isGrace = b.status === 'Cortesía';
+    const badgeHtml = isGrace
+      ? `<span class="pill pill-orange" style="font-size:0.7rem;">🛡️ ${escapeHtml(formatGraceText(b))}</span>`
+      : `<span class="pill pill-yellow" style="font-size:0.7rem;">${b.days_left}d</span>`;
+    const dateLine = isGrace
+      ? `📅 Venció ${fmtDate(b.renewal_date)} · Límite ${fmtDate(b.grace_deadline)} ${badgeHtml}`
+      : `📅 ${fmtDate(b.renewal_date)} · ${badgeHtml}`;
+    return `
+    <div class="mini-biz-card ${isGrace ? 'cortesia-card' : ''}">
       <div class="mini-biz-top"><div class="mini-biz-name">${escapeHtml(b.name)}</div><span class="xp-price">${fmtXP(b.price)}</span></div>
-      <div class="mini-biz-meta"><span>👤 ${escapeHtml(b.owner_name || b.owner_discord_id || 'Asignado')}</span><span>📅 ${fmtDate(b.renewal_date)} · <span class="pill pill-yellow" style="font-size:0.7rem;">${b.days_left}d</span></span></div>
+      <div class="mini-biz-meta"><span>👤 ${escapeHtml(b.owner_name || b.owner_discord_id || 'Asignado')}</span><span>${dateLine}</span></div>
       <div class="mini-biz-actions">${prin ? `<button class="btn btn-green btn-sm" onclick="renewBusiness(${b.id}, 30)">🔄 Renovar</button><button class="btn btn-sm" onclick="liberateBusiness(${b.id})">🔓 Liberar</button><button class="btn btn-purple btn-sm" onclick="enterBusinessPortal(${b.id})">🏢 Panel</button>` : '<span class="muted">Solo lectura</span>'}</div>
-    </div>`).join('') : '<div class="muted text-center" style="padding:28px;">Sin vencimientos próximos.</div>';
+    </div>`;
+  }).join('') : '<div class="muted text-center" style="padding:28px;">Sin vencimientos ni cortesías activas.</div>';
 
   document.getElementById('col-list-exp').innerHTML = exp.length ? exp.map((b) => `
     <div class="mini-biz-card">
@@ -601,6 +623,17 @@ function renderAdminBusinessesTable() {
     if (b.jefe_discord_id) lines.push(`<div style="margin-top:3px;"><span class="muted" style="font-size:0.76rem;">⭐ Jefe:</span> <span class="discord-copy" onclick="copyText('${escapeHtml(b.jefe_discord_id)}')">${escapeHtml(b.jefe_discord_id)}</span></div>`);
     if (b.subboss_discord_id) lines.push(`<div style="margin-top:3px;"><span class="muted" style="font-size:0.76rem;">🛡️ Sub-jefe:</span> <span class="discord-copy" onclick="copyText('${escapeHtml(b.subboss_discord_id)}')">${escapeHtml(b.subboss_discord_id)}</span></div>`);
 
+    let subDateHtml = '';
+    if (b.days_left !== null && b.status !== 'Disponible') {
+      if (b.status === 'Cortesía') {
+        subDateHtml = `<div style="color:#fdba74; font-size:0.78rem; font-weight:700;">🛡️ ${escapeHtml(formatGraceText(b))} (hasta ${fmtDate(b.grace_deadline)})</div>`;
+      } else if (b.days_left >= 0) {
+        subDateHtml = `<div class="muted" style="font-size:0.8rem;">${b.days_left} días</div>`;
+      } else {
+        subDateHtml = `<div class="muted" style="font-size:0.8rem;">Venció hace ${Math.abs(b.days_left)}d</div>`;
+      }
+    }
+
     const actions = prin ? `<div class="action-group">
       <button class="btn btn-purple btn-sm" title="Abrir panel" onclick="enterBusinessPortal(${b.id})">🏢 Panel</button>
       ${b.status !== 'Disponible' ? `<button class="btn btn-green btn-sm" title="Renovar +30d" onclick="renewBusiness(${b.id}, 30)">🔄</button>` : ''}
@@ -613,7 +646,7 @@ function renderAdminBusinessesTable() {
     return `<tr>
       <td><strong style="font-size:1rem; color:#fff;">${escapeHtml(b.name)}</strong>${b.encargado_name ? `<div class="muted" style="font-size:0.8rem;">Encargado: ${escapeHtml(b.encargado_name)}</div>` : ''}</td>
       <td>${lines.length ? lines.join('') : '<span class="muted">Sin asignar</span>'}</td>
-      <td style="white-space:nowrap;"><strong>${fmtDate(b.renewal_date)}</strong>${b.days_left !== null && b.status !== 'Disponible' ? `<div class="muted" style="font-size:0.8rem;">${b.days_left >= 0 ? `${b.days_left} días` : `Venció hace ${Math.abs(b.days_left)}d`}</div>` : ''}</td>
+      <td style="white-space:nowrap;"><strong>${fmtDate(b.renewal_date)}</strong>${subDateHtml}</td>
       <td>${statusPill(b.status)}</td>
       <td style="white-space:nowrap;"><div class="xp-price">${fmtXP(b.price)}</div><div style="color:#34d399; font-size:0.84rem; font-weight:600;">${fmtMoney(b.capital)}</div></td>
       <td><div style="font-size:0.82rem; line-height:1.5;"><div>${b.discord_role_id ? `<span class="discord-copy" onclick="copyText('${escapeHtml(b.discord_role_id)}')">${escapeHtml(getDiscordRoleLabel(b.discord_role_id))}</span>` : '<span class="muted">Sin rol</span>'}</div><div class="muted" style="font-size:0.8rem; margin-top:3px;">🛡️ ${subCount} sub-jefe(s) · 👤 ${empCount} emp.</div></div></td>
@@ -886,8 +919,11 @@ function renderCalendar() {
     const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const items = businesses.filter((b) => b.renewal_date === iso && b.status !== 'Disponible');
     const evs = items.map((b) => {
-      const cls = b.status === 'Expirado' ? 'expirado' : b.status === 'Vence pronto' ? 'pronto' : 'activo';
-      return `<div class="cal-ev ${cls}" onclick="${isPrincipal() ? `openBusinessModal(${b.id})` : ''}">${escapeHtml(b.name)}</div>`;
+      const cls = b.status === 'Expirado' ? 'expirado'
+        : b.status === 'Cortesía' ? 'cortesia'
+        : b.status === 'Vence pronto' ? 'pronto' : 'activo';
+      const label = b.status === 'Cortesía' ? `🛡️ ${b.name}` : b.name;
+      return `<div class="cal-ev ${cls}" onclick="${isPrincipal() ? `openBusinessModal(${b.id})` : ''}">${escapeHtml(label)}</div>`;
     }).join('');
     html += `<div class="cal-day ${iso === todayStr ? 'today' : ''}"><div class="cal-day-num"><span>${d}</span></div>${evs}</div>`;
   }
@@ -1192,7 +1228,7 @@ window.deleteAdminEvent = async (id) => {
   catch (err) { showToast(err.message); }
 };
 
-// ACCESOS
+// ACCESOS (SOPORTE PARA MÚLTIPLES PROPIETARIOS)
 async function loadUsers() {
   if (!isPrincipal()) return;
   try {
@@ -1202,7 +1238,7 @@ async function loadUsers() {
     badge.textContent = pend; badge.classList.toggle('hidden', pend === 0);
 
     const labels = {
-      owner: '<span class="pill pill-purple">Propietario</span>',
+      owner: '<span class="pill pill-purple">👑 Propietario</span>',
       principal: '<span class="pill pill-blue">Encargado Principal</span>',
       encargado: '<span class="pill pill-green">Encargado Negocios</span>',
       visual: '<span class="pill pill-gray">Solo Visual</span>',
@@ -1213,10 +1249,22 @@ async function loadUsers() {
 
     document.getElementById('users-tbody').innerHTML = usersList.map((u) => {
       let actions = '';
-      if (u.role === 'owner') actions = '<span class="muted">Dueño del sistema</span>';
-      else if (u.id === currentUser.id) actions = '<span class="muted">Tu cuenta</span>';
-      else if (!isOwner && u.role === 'principal') actions = '<span class="muted">Protegido</span>';
-      else actions = `<div class="action-group">${isOwner ? `<button class="btn btn-blue btn-sm" onclick="setUserRole(${u.id}, 'principal')">Principal</button>` : ''}<button class="btn btn-green btn-sm" onclick="setUserRole(${u.id}, 'encargado')">Encargado</button><button class="btn btn-sm" onclick="setUserRole(${u.id}, 'visual')">Visual</button><button class="btn btn-yellow btn-sm" onclick="setUserRole(${u.id}, 'rechazado')">Bloquear</button><button class="btn btn-red btn-sm" onclick="deleteUser(${u.id})">🗑️</button></div>`;
+      if (u.id === currentUser.id) {
+        actions = '<span class="muted">Tu cuenta</span>';
+      } else if (u.is_root_owner) {
+        actions = '<span class="muted">Propietario principal (Protegido)</span>';
+      } else if (!isOwner && (u.role === 'owner' || u.role === 'principal')) {
+        actions = '<span class="muted">Protegido</span>';
+      } else {
+        actions = `<div class="action-group">
+          ${isOwner && u.role !== 'owner' ? `<button class="btn btn-purple btn-sm" onclick="setUserRole(${u.id}, 'owner')">👑 Propietario</button>` : ''}
+          ${isOwner ? `<button class="btn btn-blue btn-sm" onclick="setUserRole(${u.id}, 'principal')">Principal</button>` : ''}
+          <button class="btn btn-green btn-sm" onclick="setUserRole(${u.id}, 'encargado')">Encargado</button>
+          <button class="btn btn-sm" onclick="setUserRole(${u.id}, 'visual')">Visual</button>
+          <button class="btn btn-yellow btn-sm" onclick="setUserRole(${u.id}, 'rechazado')">Bloquear</button>
+          <button class="btn btn-red btn-sm" onclick="deleteUser(${u.id})">🗑️</button>
+        </div>`;
+      }
       return `<tr>
         <td><div style="display:flex; align-items:center; gap:10px;">${u.avatar_url ? `<img src="${escapeHtml(u.avatar_url)}" style="width:30px; height:30px; border-radius:50%;" />` : ''}<strong>${escapeHtml(u.name)}</strong></div></td>
         <td><span class="discord-copy" onclick="copyText('${escapeHtml(u.discord_id)}')">${escapeHtml(u.discord_id)}</span></td>
@@ -1228,6 +1276,7 @@ async function loadUsers() {
 }
 
 window.setUserRole = async (id, role) => {
+  if (role === 'owner' && !confirm('¿Seguro que deseas asignar el rol de PROPIETARIO a esta cuenta? Tendrá control total del sistema.')) return;
   try { await api(`/api/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }); showToast('Permiso actualizado.'); }
   catch (err) { showToast(err.message); }
 };
@@ -1342,11 +1391,23 @@ function renderBusinessOverview() {
   document.getElementById('bp-ov-name').textContent = b.name;
   document.getElementById('bp-ov-owner').textContent = b.owner_name || b.owner_discord_id || 'Sin dueño asignado';
   document.getElementById('bp-ov-renewal').textContent = `📅 ${fmtDate(b.renewal_date)}`;
-  document.getElementById('bp-ov-days').textContent = b.days_left === null ? '—' : b.days_left >= 0 ? `${b.days_left} días` : `Vencido (${Math.abs(b.days_left)}d)`;
+
+  const graceAlert = document.getElementById('bp-grace-alert');
+  if (b.status === 'Cortesía') {
+    const gLeft = Number(b.grace_days_left ?? 0);
+    document.getElementById('bp-ov-days').textContent = gLeft > 0 ? `🛡️ ${gLeft}d cortesía` : '🛡️ Último día cortesía';
+    if (graceAlert) {
+      document.getElementById('bp-grace-msg').textContent = `Tu fecha de renovación (${fmtDate(b.renewal_date)}) terminó. Cuentas con 3 días de cortesía hasta el ${fmtDate(b.grace_deadline)} (${gLeft > 0 ? `quedan ${gLeft} día(s)` : 'último día'}) antes de que expire.`;
+      graceAlert.classList.remove('hidden');
+    }
+  } else {
+    document.getElementById('bp-ov-days').textContent = b.days_left === null ? '—' : b.days_left >= 0 ? `${b.days_left} días` : `Vencido (${Math.abs(b.days_left)}d)`;
+    if (graceAlert) graceAlert.classList.add('hidden');
+  }
+
   document.getElementById('bp-ov-capital').textContent = fmtMoney(b.capital);
   document.getElementById('bp-ov-xp').textContent = fmtXP(b.price);
 
-  // Renovación, Ajuste de Capital e Ítems de Calculadora: exclusivos de Encargado Principal / Propietario
   document.getElementById('bp-renew-card').classList.toggle('hidden', !canEditCapitalOrRenew);
   document.getElementById('bp-capital-card').classList.toggle('hidden', !canEditCapitalOrRenew);
   if (canEditCapitalOrRenew) {
@@ -1387,6 +1448,51 @@ window.adjustBusinessCapital = async (type) => {
     inp.value = ''; showToast(`✅ ${res.message}`);
   } catch (err) { showToast(err.message); }
 };
+
+// ========================
+// CALCULADORA CON DESCUENTO PERSONALIZADO (% O $)
+// ========================
+
+function getCartDiscountConfig() {
+  const typeEl = document.getElementById('calc-discount-type');
+  const valEl = document.getElementById('calc-discount-value');
+  const type = typeEl && typeEl.value === 'fixed' ? 'fixed' : 'percent';
+  let value = Math.max(0, Number(valEl ? valEl.value : 0) || 0);
+  if (type === 'percent' && value > 100) value = 100;
+  return { type, value };
+}
+
+function syncDiscountChipHighlights() {
+  const { type, value } = getCartDiscountConfig();
+  document.querySelectorAll('#calc-discount-chips .discount-chip').forEach((chip) => {
+    const chipVal = Number(chip.dataset.disc || 0);
+    const active = (chipVal === 0 && value === 0) || (type === 'percent' && chipVal > 0 && chipVal === value);
+    chip.classList.toggle('active', active);
+  });
+}
+
+document.getElementById('calc-discount-type').addEventListener('change', () => {
+  const type = document.getElementById('calc-discount-type').value;
+  const valInp = document.getElementById('calc-discount-value');
+  valInp.placeholder = type === 'percent' ? 'Ej. 15 (%)' : 'Ej. 5000 ($)';
+  syncDiscountChipHighlights();
+  renderCart();
+});
+
+document.getElementById('calc-discount-value').addEventListener('input', () => {
+  syncDiscountChipHighlights();
+  renderCart();
+});
+
+document.querySelectorAll('#calc-discount-chips .discount-chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const pct = Number(btn.dataset.disc || 0);
+    document.getElementById('calc-discount-type').value = 'percent';
+    document.getElementById('calc-discount-value').value = pct > 0 ? String(pct) : '';
+    syncDiscountChipHighlights();
+    renderCart();
+  });
+});
 
 function renderCalculatorItems() {
   const cats = [...new Set(bpItems.map((i) => i.category || 'General'))];
@@ -1431,7 +1537,13 @@ window.changeCartQty = (idx, d) => {
 };
 
 window.clearCart = () => {
-  cart = []; document.getElementById('calc-client').value = ''; document.getElementById('calc-notes').value = ''; renderCart();
+  cart = [];
+  document.getElementById('calc-client').value = '';
+  document.getElementById('calc-notes').value = '';
+  document.getElementById('calc-discount-type').value = 'percent';
+  document.getElementById('calc-discount-value').value = '';
+  syncDiscountChipHighlights();
+  renderCart();
 };
 
 function renderCart() {
@@ -1441,22 +1553,49 @@ function renderCart() {
       <div><strong style="font-size:0.94rem;">${escapeHtml(c.name)}</strong><div class="muted" style="font-size:0.8rem;">${fmtMoney(c.sell_price)} c/u · Sub: ${fmtMoney(c.sell_price * c.qty)}</div></div>
       <div class="qty-box"><button class="qty-btn" type="button" onclick="changeCartQty(${idx}, -1)">−</button><strong style="min-width:24px; text-align:center;">${c.qty}</strong><button class="qty-btn" type="button" onclick="changeCartQty(${idx}, 1)">＋</button></div>
     </div>`).join('');
+
   const cost = cart.reduce((a, c) => a + c.cost_price * c.qty, 0);
-  const total = cart.reduce((a, c) => a + c.sell_price * c.qty, 0);
+  const subtotal = cart.reduce((a, c) => a + c.sell_price * c.qty, 0);
+  const { type, value } = getCartDiscountConfig();
+
+  let discountAmount = 0;
+  if (subtotal > 0 && value > 0) {
+    discountAmount = type === 'percent'
+      ? Math.round((subtotal * value) / 100)
+      : Math.min(subtotal, Math.round(value));
+  }
+  const total = Math.max(0, subtotal - discountAmount);
+  const profit = total - cost;
+
+  const subEl = document.getElementById('cart-subtotal');
+  if (subEl) subEl.textContent = fmtMoney(subtotal);
+
+  const discRow = document.getElementById('cart-discount-row');
+  const discEl = document.getElementById('cart-discount');
+  if (discRow && discEl) {
+    discRow.classList.toggle('hidden', discountAmount <= 0);
+    discEl.textContent = type === 'percent'
+      ? `-${fmtMoney(discountAmount)} (${value}%)`
+      : `-${fmtMoney(discountAmount)}`;
+  }
+
   document.getElementById('cart-cost').textContent = fmtMoney(cost);
   document.getElementById('cart-total').textContent = fmtMoney(total);
-  document.getElementById('cart-profit').textContent = fmtMoney(total - cost);
+  document.getElementById('cart-profit').textContent = fmtMoney(profit);
 }
 
 document.getElementById('btn-submit-sale').addEventListener('click', async () => {
   if (!cart.length) return showToast('Agrega al menos un ítem a la orden.');
+  const { type, value } = getCartDiscountConfig();
   try {
     const res = await api(`/api/panel/${activeBizId}/sales`, {
       method: 'POST',
       body: JSON.stringify({
         items: cart.map((c) => ({ item_id: c.item_id, qty: c.qty })),
         client_name: document.getElementById('calc-client').value.trim(),
-        notes: document.getElementById('calc-notes').value.trim()
+        notes: document.getElementById('calc-notes').value.trim(),
+        discount_type: type,
+        discount_value: value
       })
     });
     clearCart(); showToast(`✅ ${res.message}`);
@@ -1469,15 +1608,21 @@ function renderBusinessSales() {
   const filtered = bpSales.filter((s) => !q || `${s.seller_name} ${s.client_name} ${s.notes} ${s.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(q));
   const tbody = document.getElementById('bp-sales-tbody');
   if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="${canManage ? 7 : 6}" class="empty-cell">Aún no hay ventas registradas.</td></tr>`; return; }
-  tbody.innerHTML = filtered.map((s) => `<tr>
+  tbody.innerHTML = filtered.map((s) => {
+    const hasDisc = Number(s.discount_amount || 0) > 0;
+    const discLabel = hasDisc
+      ? (s.discount_type === 'percent' ? `-${fmtMoney(s.discount_amount)} (${s.discount_value}%)` : `-${fmtMoney(s.discount_amount)}`)
+      : '';
+    return `<tr>
     <td style="white-space:nowrap;">${fmtDateTime(s.created_at)}</td>
     <td><strong>${escapeHtml(s.seller_name)}</strong></td>
     <td>${escapeHtml(s.client_name || '—')}</td>
     <td><div>${s.items.map((i) => `${i.qty}x ${escapeHtml(i.name)}`).join(', ')}</div>${s.notes ? `<div class="muted" style="font-size:0.8rem; margin-top:2px;">Nota: ${escapeHtml(s.notes)}</div>` : ''}</td>
-    <td><strong style="color:#34d399;">${fmtMoney(s.total_sale)}</strong></td>
+    <td><strong style="color:#34d399;">${fmtMoney(s.total_sale)}</strong>${hasDisc ? `<div style="color:#fcd34d; font-size:0.78rem; font-weight:700;">🏷️ ${escapeHtml(discLabel)}</div>` : ''}</td>
     <td><strong style="color:var(--purple);">${fmtMoney(s.total_profit)}</strong></td>
     ${canManage ? `<td><button class="btn btn-red btn-sm" onclick="deleteSale(${s.id})">🗑️</button></td>` : ''}
-  </tr>`).join('');
+  </tr>`;
+  }).join('');
 }
 
 document.getElementById('sales-search').addEventListener('input', renderBusinessSales);

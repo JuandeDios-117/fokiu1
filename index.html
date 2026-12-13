@@ -131,7 +131,7 @@
           <div>
             <div class="status-dot-line"><span class="status-dot"></span> TODOS LOS SISTEMAS OPERATIVOS</div>
             <h1 class="hero-title">Bienvenido, <span id="admin-hero-name"></span></h1>
-            <p class="hero-sub">Resumen operativo en tiempo real de tus negocios, renovaciones y alertas activas.</p>
+            <p class="hero-sub">Resumen operativo en tiempo real de tus negocios, renovaciones, 3 días de cortesía y alertas activas.</p>
           </div>
           <div id="admin-hero-actions" class="action-group"></div>
         </div>
@@ -139,8 +139,8 @@
         <div class="kpi-grid-4">
           <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• NEGOCIOS TOTALES</div><div class="kpi-num" id="kpi-total">0</div><div class="kpi-foot">registrados en el censo</div></div><div class="kpi-icon">⊞</div></div></div>
           <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• DISPONIBLES</div><div class="kpi-num" id="kpi-disp" style="color:var(--blue);">0</div><div class="kpi-foot">listos para entregar</div></div><div class="kpi-icon" style="color:var(--blue); border-color:rgba(56,189,248,0.35); background:var(--blue-bg);">🏪</div></div></div>
-          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• VENCEN PRONTO</div><div class="kpi-num" id="kpi-pronto" style="color:var(--yellow);">0</div><div class="kpi-foot">próximos 5 días</div></div><div class="kpi-icon" style="color:var(--yellow); border-color:rgba(245,158,11,0.35); background:var(--yellow-bg);">🕒</div></div></div>
-          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• EXPIRADOS</div><div class="kpi-num" id="kpi-exp" style="color:var(--red);">0</div><div class="kpi-foot">requieren atención</div></div><div class="kpi-icon" style="color:var(--red); border-color:rgba(244,63,94,0.35); background:var(--red-bg);">⚠️</div></div></div>
+          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• PRONTO / CORTESÍA</div><div class="kpi-num" id="kpi-pronto" style="color:var(--yellow);">0</div><div class="kpi-foot">próximos 5d o 3d cortesía</div></div><div class="kpi-icon" style="color:var(--yellow); border-color:rgba(245,158,11,0.35); background:var(--yellow-bg);">🕒</div></div></div>
+          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• EXPIRADOS</div><div class="kpi-num" id="kpi-exp" style="color:var(--red);">0</div><div class="kpi-foot">tras pasar 3d de cortesía</div></div><div class="kpi-icon" style="color:var(--red); border-color:rgba(244,63,94,0.35); background:var(--red-bg);">⚠️</div></div></div>
         </div>
 
         <div class="admin-cols-3">
@@ -149,7 +149,7 @@
             <div id="col-list-disp" class="mini-biz-list"></div>
           </div>
           <div class="col-box">
-            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--yellow);">🕒</span> VENCEN PRONTO</div><span id="col-count-pronto" class="col-count" style="background:var(--yellow-bg); color:var(--yellow); border:1px solid rgba(245,158,11,0.38);">0</span></div>
+            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--yellow);">🕒</span> VENCEN PRONTO / CORTESÍA</div><span id="col-count-pronto" class="col-count" style="background:var(--yellow-bg); color:var(--yellow); border:1px solid rgba(245,158,11,0.38);">0</span></div>
             <div id="col-list-pronto" class="mini-biz-list"></div>
           </div>
           <div class="col-box">
@@ -168,6 +168,7 @@
               <button class="filter-pill active" data-bfilter="todos">Todos <span class="fp-num" id="fc-todos">0</span></button>
               <button class="filter-pill" data-bfilter="Activo">Activos <span class="fp-num" id="fc-act">0</span></button>
               <button class="filter-pill" data-bfilter="Vence pronto">Pronto <span class="fp-num" id="fc-pro">0</span></button>
+              <button class="filter-pill" data-bfilter="Cortesía">Cortesía <span class="fp-num" id="fc-cor">0</span></button>
               <button class="filter-pill" data-bfilter="Expirado">Expirados <span class="fp-num" id="fc-exp">0</span></button>
               <button class="filter-pill" data-bfilter="Disponible">Libres <span class="fp-num" id="fc-dis">0</span></button>
             </div>
@@ -206,7 +207,7 @@
       <section id="aview-calendario" class="aview anim-fade hidden">
         <div class="panel-card">
           <div class="panel-head">
-            <div><h3>📅 Calendario de Renovaciones</h3><span class="muted">Verde: Activo · Amarillo: Vence pronto · Rojo: Expirado</span></div>
+            <div><h3>📅 Calendario de Renovaciones</h3><span class="muted">Verde: Activo · Amarillo: Vence pronto · Naranja: Cortesía (3d) · Rojo: Expirado</span></div>
             <div class="action-group" style="align-items:center;">
               <button id="cal-prev" class="btn btn-sm" type="button">◀</button>
               <strong id="cal-month-label" style="min-width:170px; text-align:center; text-transform:capitalize; font-size:0.98rem;"></strong>
@@ -273,7 +274,7 @@
         </div>
       </section>
 
-      <!-- ADMIN: EVENTOS (SOLO ENCARGADOS PRINCIPALES) -->
+      <!-- ADMIN: EVENTOS -->
       <section id="aview-eventos" class="aview anim-fade hidden">
         <div class="toolbar">
           <div>
@@ -393,7 +394,7 @@
       <!-- ADMIN: ACCESOS -->
       <section id="aview-accesos" class="aview anim-fade hidden">
         <div class="panel-card">
-          <div class="panel-head"><div><h3>🔐 Control de Accesos a Administración</h3><span class="muted">Principal: acceso total · Encargado: sus locales e informes · Visual: lectura</span></div></div>
+          <div class="panel-head"><div><h3>🔐 Control de Accesos a Administración</h3><span class="muted">Propietario: control total y asignar propietarios · Principal: gestión total · Encargado: sus locales e informes · Visual: lectura</span></div></div>
           <div class="table-wrap"><table><thead><tr><th>Usuario Discord</th><th>ID de Discord</th><th>Rol Admin</th><th>Acciones</th></tr></thead><tbody id="users-tbody"></tbody></table></div>
         </div>
       </section>
@@ -449,6 +450,13 @@
         <h1 class="biz-page-title">Mi Negocio</h1>
         <p class="biz-page-sub">Resumen general de tu negocio, órdenes, ventas y rendimiento semanal.</p>
 
+        <div id="bp-grace-alert" class="portal-banner aviso hidden" style="margin-bottom:18px;">
+          <div>
+            <div class="portal-banner-title">🛡️ PERÍODO DE CORTESÍA ACTIVO (3 DÍAS)</div>
+            <div class="portal-banner-msg" id="bp-grace-msg">Tu fecha de renovación venció y tienes 3 días de cortesía antes de que el negocio expire.</div>
+          </div>
+        </div>
+
         <div class="biz-summary-card">
           <div class="biz-summary-top">
             <div class="biz-summary-id">
@@ -499,10 +507,10 @@
         </div>
       </section>
 
-      <!-- MI NEGOCIO: CALCULADORA -->
+      <!-- MI NEGOCIO: CALCULADORA CON DESCUENTO LIBRE -->
       <section id="bview-calculadora" class="bview anim-fade hidden">
         <h1 class="biz-page-title">Calculadora de Ventas</h1>
-        <p class="biz-page-sub">Selecciona los ítems para armar la orden y registrar la venta directo en el historial.</p>
+        <p class="biz-page-sub">Selecciona los ítems, aplica el descuento que necesites y registra la venta directo en el historial.</p>
         <div class="calc-layout">
           <div class="panel-card">
             <div class="panel-head">
@@ -518,11 +526,35 @@
             <div class="panel-head"><h3>🧾 Orden Actual</h3><button class="btn btn-sm" type="button" onclick="clearCart()">Limpiar</button></div>
             <div class="panel-body">
               <div id="calc-cart-list" style="display:flex; flex-direction:column; gap:9px; margin-bottom:16px;"></div>
+
+              <!-- DESCUENTO PERSONALIZADO -->
+              <div class="discount-box">
+                <label style="font-size:0.74rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);">🏷️ DESCUENTO PERSONALIZADO (OPCIONAL)</label>
+                <div class="discount-row">
+                  <select id="calc-discount-type" style="width:140px; flex-shrink:0;">
+                    <option value="percent">% Porcentaje</option>
+                    <option value="fixed">$ Monto fijo</option>
+                  </select>
+                  <input type="number" id="calc-discount-value" name="f_disc_val" autocomplete="off" min="0" step="any" placeholder="0" value="" />
+                </div>
+                <div class="discount-chips" id="calc-discount-chips">
+                  <button type="button" class="discount-chip active" data-disc="0">Sin desc.</button>
+                  <button type="button" class="discount-chip" data-disc="5">5%</button>
+                  <button type="button" class="discount-chip" data-disc="10">10%</button>
+                  <button type="button" class="discount-chip" data-disc="15">15%</button>
+                  <button type="button" class="discount-chip" data-disc="20">20%</button>
+                  <button type="button" class="discount-chip" data-disc="25">25%</button>
+                  <button type="button" class="discount-chip" data-disc="50">50%</button>
+                </div>
+              </div>
+
               <div class="form-group"><label for="calc-client">Cliente (opcional)</label><input type="text" id="calc-client" name="f_sale_cli" autocomplete="off" placeholder="Nombre del cliente" /></div>
               <div class="form-group"><label for="calc-notes">Notas (opcional)</label><input type="text" id="calc-notes" name="f_sale_note" autocomplete="off" placeholder="Detalles de la venta..." /></div>
               <div style="background:var(--input); border:1px solid var(--border); border-radius:12px; padding:15px; margin-bottom:16px; display:flex; flex-direction:column; gap:7px; font-size:0.95rem;">
+                <div style="display:flex; justify-content:space-between;"><span class="muted">Subtotal:</span><strong id="cart-subtotal">$0</strong></div>
+                <div id="cart-discount-row" class="hidden" style="display:flex; justify-content:space-between; color:#fcd34d;"><span>🏷️ Descuento:</span><strong id="cart-discount">-$0</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span class="muted">Costo total:</span><strong id="cart-cost">$0</strong></div>
-                <div style="display:flex; justify-content:space-between;"><span class="muted">Total Venta:</span><strong id="cart-total" style="font-size:1.18rem; color:#34d399;">$0</strong></div>
+                <div style="display:flex; justify-content:space-between; padding-top:6px; border-top:1px solid var(--border);"><span class="muted">Total Venta:</span><strong id="cart-total" style="font-size:1.18rem; color:#34d399;">$0</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span class="muted">Beneficio Neto:</span><strong id="cart-profit" style="color:var(--purple);">$0</strong></div>
               </div>
               <button id="btn-submit-sale" class="btn btn-white btn-full" type="button">✅ Registrar Venta</button>
@@ -681,7 +713,7 @@
     </main>
   </div>
 
-  <!-- MODAL NUEVO / EDITAR NEGOCIO (SOLO IDS DE AUTORIDAD + SELECTOR DE ROLES DE DISCORD) -->
+  <!-- MODAL NUEVO / EDITAR NEGOCIO -->
   <div id="biz-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">

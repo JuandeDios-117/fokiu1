@@ -25,7 +25,15 @@ const DISCORD_GLOBAL_OWNER_ROLE_ID = (process.env.DISCORD_GLOBAL_OWNER_ROLE_ID |
 const DISCORD_GLOBAL_BOSS_ROLE_ID = (process.env.DISCORD_GLOBAL_BOSS_ROLE_ID || '').trim();
 const DISCORD_GLOBAL_SUBBOSS_ROLE_ID = (process.env.DISCORD_GLOBAL_SUBBOSS_ROLE_ID || '').trim();
 
+const ROOT_OWNER_IDS = new Set(
+  String(process.env.OWNER_DISCORD_ID || '')
+    .split(',')
+    .map((id) => id.replace(/\D/g, '').trim())
+    .filter(Boolean)
+);
+
 const EXPIRING_SOON_DAYS = 5;
+const GRACE_PERIOD_DAYS = 3;
 const STOCK_OPTIONS = ['Sí', 'No'];
 const ACTIVITY_OPTIONS = ['Sí', 'No', 'Nula'];
 const SANCTION_OPTIONS = ['Ninguna', 'Aviso', 'Warn', 'Multa', 'Cierre Temporal', 'Retiro de Negocio'];
@@ -99,6 +107,10 @@ async function ensureSchema() {
       seller_name TEXT NOT NULL,
       seller_discord_id TEXT NOT NULL,
       items_json TEXT NOT NULL DEFAULT '[]',
+      subtotal_sale REAL NOT NULL DEFAULT 0,
+      discount_type TEXT DEFAULT 'percent',
+      discount_value REAL NOT NULL DEFAULT 0,
+      discount_amount REAL NOT NULL DEFAULT 0,
       total_sale REAL NOT NULL DEFAULT 0,
       total_cost REAL NOT NULL DEFAULT 0,
       total_profit REAL NOT NULL DEFAULT 0,
@@ -151,7 +163,11 @@ async function ensureSchema() {
     "ALTER TABLE businesses ADD COLUMN jefe_discord_id TEXT DEFAULT ''",
     "ALTER TABLE businesses ADD COLUMN subboss_discord_id TEXT DEFAULT ''",
     "ALTER TABLE business_events ADD COLUMN image_url TEXT DEFAULT ''",
-    "ALTER TABLE business_events ADD COLUMN discord_message_id TEXT DEFAULT ''"
+    "ALTER TABLE business_events ADD COLUMN discord_message_id TEXT DEFAULT ''",
+    'ALTER TABLE business_sales ADD COLUMN subtotal_sale REAL NOT NULL DEFAULT 0',
+    "ALTER TABLE business_sales ADD COLUMN discount_type TEXT DEFAULT 'percent'",
+    'ALTER TABLE business_sales ADD COLUMN discount_value REAL NOT NULL DEFAULT 0',
+    'ALTER TABLE business_sales ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0'
   ];
 
   for (const sql of alterColumns) {
@@ -186,6 +202,11 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function isRootOwnerDiscordId(discordId) {
+  const clean = String(discordId || '').replace(/\D/g, '');
+  return Boolean(clean && ROOT_OWNER_IDS.has(clean));
+}
+
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -211,6 +232,7 @@ function getMondayStartISO() {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - diff)).toISOString().slice(0, 10) + ' 00:00:00';
 }
 
+// 3 días de cortesía automáticos tras el vencimiento antes de pasar a Expirado
 function computeBusinessStatus(row) {
   const hasAuthority = Boolean(
     (row.owner_name || '').trim() ||
@@ -219,13 +241,25 @@ function computeBusinessStatus(row) {
     (row.subboss_discord_id || '').trim()
   );
   if (Number(row.manual_available) === 1 || !hasAuthority) {
-    return { status: 'Disponible', days_left: null };
+    return { status: 'Disponible', days_left: null, grace_days_left: null, grace_deadline: '' };
   }
   const daysLeft = diffDaysFromToday(row.renewal_date);
-  if (daysLeft === null) return { status: 'Activo', days_left: null };
-  if (daysLeft < 0) return { status: 'Expirado', days_left: daysLeft };
-  if (daysLeft <= EXPIRING_SOON_DAYS) return { status: 'Vence pronto', days_left: daysLeft };
-  return { status: 'Activo', days_left: daysLeft };
+  if (daysLeft === null) {
+    return { status: 'Activo', days_left: null, grace_days_left: null, grace_deadline: '' };
+  }
+
+  const graceDeadline = addDaysISO(row.renewal_date, GRACE_PERIOD_DAYS);
+
+  if (daysLeft < -GRACE_PERIOD_DAYS) {
+    return { status: 'Expirado', days_left: daysLeft, grace_days_left: 0, grace_deadline: graceDeadline };
+  }
+  if (daysLeft < 0) {
+    return { status: 'Cortesía', days_left: daysLeft, grace_days_left: GRACE_PERIOD_DAYS + daysLeft, grace_deadline: graceDeadline };
+  }
+  if (daysLeft <= EXPIRING_SOON_DAYS) {
+    return { status: 'Vence pronto', days_left: daysLeft, grace_days_left: null, grace_deadline: graceDeadline };
+  }
+  return { status: 'Activo', days_left: daysLeft, grace_days_left: null, grace_deadline: graceDeadline };
 }
 
 function normalizeTeamRole(role) {
@@ -260,18 +294,20 @@ function parseWorkers(raw) {
 }
 
 function formatUser(row) {
+  const cleanDiscord = String(row.discord_id || '').replace(/\D/g, '');
   return {
     id: Number(row.id),
     name: row.name,
-    discord_id: String(row.discord_id || '').replace(/\D/g, ''),
+    discord_id: cleanDiscord,
     avatar_url: row.avatar_url || '',
     role: row.role,
+    is_root_owner: isRootOwnerDiscordId(cleanDiscord),
     created_at: row.created_at
   };
 }
 
 function formatBusiness(row, teamRows = null) {
-  const { status, days_left } = computeBusinessStatus(row);
+  const { status, days_left, grace_days_left, grace_deadline } = computeBusinessStatus(row);
   const bizRoleId = String(row.discord_role_id || row.boss_role_id || '').replace(/\D/g, '');
 
   const workers = Array.isArray(teamRows)
@@ -303,6 +339,8 @@ function formatBusiness(row, teamRows = null) {
     notes: row.notes || '',
     status,
     days_left,
+    grace_days_left,
+    grace_deadline,
     created_at: row.created_at,
     updated_at: row.updated_at
   };
@@ -669,7 +707,7 @@ async function autoSyncAllActiveMembersRoles() {
 }
 
 // ========================
-// LOGS DE DISCORD (FORMATO EXACTO DE ORIGEN RP · LOGS)
+// LOGS DE DISCORD (FORMATO ORIGEN RP · LOGS)
 // ========================
 
 function formatActorForLog(actor) {
@@ -794,13 +832,16 @@ async function sendDiscordLog(eventKey, data = {}) {
       }
 
       case 'negocio_expirado': {
-        embed.title = '❌ Negocio expirado';
+        embed.title = '❌ Negocio expirado (Fin de cortesía)';
         embed.color = 0xef4444;
         embed.fields.push(
           { name: '🏪 Negocio', value: bizName, inline: true },
           { name: '👤 Dueño', value: ownerName, inline: true },
           { name: '📅 Vencía', value: renewalDate, inline: true }
         );
+        if (data.graceDeadline) {
+          embed.fields.push({ name: '🛡️ Fin cortesía (3d)', value: String(data.graceDeadline), inline: true });
+        }
         break;
       }
 
@@ -933,7 +974,8 @@ async function checkExpiredBusinessesAndLog() {
           await sendDiscordLog('negocio_expirado', {
             businessName: row.name,
             ownerName: row.owner_name || '—',
-            renewalDate: row.renewal_date
+            renewalDate: row.renewal_date,
+            graceDeadline: st.grace_deadline
           });
         }
       }
@@ -1088,6 +1130,7 @@ app.get('/api/config', (req, res) => {
     globalBossRoleConfigured: Boolean(DISCORD_GLOBAL_BOSS_ROLE_ID),
     globalSubBossRoleConfigured: Boolean(DISCORD_GLOBAL_SUBBOSS_ROLE_ID),
     expiringSoonDays: EXPIRING_SOON_DAYS,
+    gracePeriodDays: GRACE_PERIOD_DAYS,
     stockOptions: STOCK_OPTIONS,
     activityOptions: ACTIVITY_OPTIONS,
     sanctionOptions: SANCTION_OPTIONS
@@ -1137,16 +1180,15 @@ app.get('/auth/discord/callback', async (req, res) => {
     const dUser = await meRes.json();
     if (!meRes.ok || !dUser.id) return res.redirect('/?auth_error=' + encodeURIComponent('No se pudo leer tu perfil de Discord.'));
 
-    const discordId = String(dUser.id);
+    const discordId = String(dUser.id).replace(/\D/g, '');
     const displayName = dUser.global_name || dUser.username || `Usuario ${discordId.slice(-4)}`;
     const avatarUrl = dUser.avatar ? `https://cdn.discordapp.com/avatars/${discordId}/${dUser.avatar}.png?size=128` : '';
-    const ownerEnv = (process.env.OWNER_DISCORD_ID || '').trim();
 
     const existing = await db.execute({ sql: 'SELECT * FROM users WHERE discord_id = ?', args: [discordId] });
     let userId;
     if (existing.rows.length > 0) {
       userId = Number(existing.rows[0].id);
-      const isEnvOwner = ownerEnv !== '' && ownerEnv === discordId;
+      const isEnvOwner = isRootOwnerDiscordId(discordId);
       await db.execute({
         sql: isEnvOwner ? "UPDATE users SET name = ?, avatar_url = ?, role = 'owner' WHERE id = ?" : 'UPDATE users SET name = ?, avatar_url = ? WHERE id = ?',
         args: [displayName, avatarUrl, userId]
@@ -1154,7 +1196,7 @@ app.get('/auth/discord/callback', async (req, res) => {
     } else {
       const countRes = await db.execute('SELECT COUNT(*) as total FROM users');
       const totalUsers = Number(countRes.rows[0].total);
-      const role = totalUsers === 0 || (ownerEnv !== '' && ownerEnv === discordId) ? 'owner' : 'pendiente';
+      const role = totalUsers === 0 || isRootOwnerDiscordId(discordId) ? 'owner' : 'pendiente';
       const ins = await db.execute({
         sql: 'INSERT INTO users (name, discord_id, avatar_url, role) VALUES (?, ?, ?, ?)',
         args: [displayName, discordId, avatarUrl, role]
@@ -1929,7 +1971,7 @@ app.post('/api/panel/:id/capital', requireAuth, requirePrincipal, async (req, re
   }
 });
 
-// ÍTEMS DE CALCULADORA: LECTURA PARA EL NEGOCIO · CREAR/EDITAR/ELIMINAR SOLO ENCARGADO PRINCIPAL
+// ÍTEMS DE CALCULADORA
 app.get('/api/panel/:id/items', requireAuth, async (req, res) => {
   try {
     const businessId = Number(req.params.id);
@@ -2005,6 +2047,7 @@ app.delete('/api/panel/:id/items/:itemId', requireAuth, requirePrincipal, async 
   }
 });
 
+// VENTAS CON DESCUENTOS PERSONALIZADOS
 app.get('/api/panel/:id/sales', requireAuth, async (req, res) => {
   try {
     const businessId = Number(req.params.id);
@@ -2016,10 +2059,21 @@ app.get('/api/panel/:id/sales', requireAuth, async (req, res) => {
       args: [businessId]
     });
     res.json(result.rows.map((r) => ({
-      id: Number(r.id), business_id: Number(r.business_id), seller_name: r.seller_name, seller_discord_id: r.seller_discord_id,
-      items: JSON.parse(r.items_json || '[]'), total_sale: Number(r.total_sale || 0),
-      total_cost: Number(r.total_cost || 0), total_profit: Number(r.total_profit || 0),
-      client_name: r.client_name || '', notes: r.notes || '', created_at: r.created_at
+      id: Number(r.id),
+      business_id: Number(r.business_id),
+      seller_name: r.seller_name,
+      seller_discord_id: r.seller_discord_id,
+      items: JSON.parse(r.items_json || '[]'),
+      subtotal_sale: Number(r.subtotal_sale || r.total_sale || 0),
+      discount_type: r.discount_type || 'percent',
+      discount_value: Number(r.discount_value || 0),
+      discount_amount: Number(r.discount_amount || 0),
+      total_sale: Number(r.total_sale || 0),
+      total_cost: Number(r.total_cost || 0),
+      total_profit: Number(r.total_profit || 0),
+      client_name: r.client_name || '',
+      notes: r.notes || '',
+      created_at: r.created_at
     })));
   } catch {
     res.status(500).json({ error: 'No se pudo cargar el historial de ventas.' });
@@ -2035,13 +2089,17 @@ app.post('/api/panel/:id/sales', requireAuth, async (req, res) => {
     const rawItems = Array.isArray(req.body.items) ? req.body.items : [];
     const client_name = (req.body.client_name || '').trim();
     const notes = (req.body.notes || '').trim();
+    const discount_type = req.body.discount_type === 'fixed' ? 'fixed' : 'percent';
+    let discount_value = Math.max(0, Number(req.body.discount_value || 0) || 0);
+    if (discount_type === 'percent' && discount_value > 100) discount_value = 100;
+
     if (rawItems.length === 0) return res.status(400).json({ error: 'Selecciona al menos un producto.' });
 
     const dbItemsRes = await db.execute({ sql: 'SELECT * FROM business_items WHERE business_id = ?', args: [businessId] });
     const itemMap = new Map(dbItemsRes.rows.map((r) => [Number(r.id), r]));
 
     const finalItems = [];
-    let total_sale = 0, total_cost = 0;
+    let subtotal_sale = 0, total_cost = 0;
 
     for (const entry of rawItems) {
       const qty = Math.max(1, Math.floor(Number(entry.qty || 1)));
@@ -2050,27 +2108,50 @@ app.post('/api/panel/:id/sales', requireAuth, async (req, res) => {
       const cost = Number(dbItem.cost_price || 0);
       const sell = Number(dbItem.sell_price || 0);
       total_cost += cost * qty;
-      total_sale += sell * qty;
+      subtotal_sale += sell * qty;
       finalItems.push({ item_id: Number(dbItem.id), name: dbItem.name, qty, cost_price: cost, sell_price: sell, subtotal: sell * qty });
     }
 
     if (finalItems.length === 0) return res.status(400).json({ error: 'Los productos ya no existen.' });
 
+    let discount_amount = 0;
+    if (subtotal_sale > 0 && discount_value > 0) {
+      discount_amount = discount_type === 'percent'
+        ? Math.round((subtotal_sale * discount_value) / 100)
+        : Math.min(subtotal_sale, Math.round(discount_value));
+    }
+
+    const total_sale = Math.max(0, subtotal_sale - discount_amount);
     const total_profit = total_sale - total_cost;
+
     const ins = await db.execute({
       sql: `INSERT INTO business_sales
-            (business_id, seller_user_id, seller_name, seller_discord_id, items_json, total_sale, total_cost, total_profit, client_name, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [businessId, req.user.id, req.user.name, req.user.discord_id, JSON.stringify(finalItems), total_sale, total_cost, total_profit, client_name, notes]
+            (business_id, seller_user_id, seller_name, seller_discord_id, items_json,
+             subtotal_sale, discount_type, discount_value, discount_amount,
+             total_sale, total_cost, total_profit, client_name, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        businessId, req.user.id, req.user.name, req.user.discord_id, JSON.stringify(finalItems),
+        subtotal_sale, discount_type, discount_value, discount_amount,
+        total_sale, total_cost, total_profit, client_name, notes
+      ]
     });
 
     const nextCapital = Math.max(0, Number(access.biz.capital || 0) + total_profit);
     await db.execute({ sql: 'UPDATE businesses SET capital = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', args: [nextCapital, businessId] });
 
     io.emit('panel:updated', { businessId });
+    const discMsg = discount_amount > 0 ? ` · Desc: -$${discount_amount.toLocaleString()}` : '';
     res.status(201).json({
-      id: Number(ins.lastInsertRowid), total_sale, total_profit, capital: nextCapital,
-      message: `Venta registrada: $${total_sale.toLocaleString()} (Beneficio: $${total_profit.toLocaleString()})`
+      id: Number(ins.lastInsertRowid),
+      subtotal_sale,
+      discount_type,
+      discount_value,
+      discount_amount,
+      total_sale,
+      total_profit,
+      capital: nextCapital,
+      message: `Venta registrada: $${total_sale.toLocaleString()}${discMsg} (Beneficio: $${total_profit.toLocaleString()})`
     });
   } catch {
     res.status(500).json({ error: 'No se pudo registrar la venta.' });
@@ -2461,6 +2542,7 @@ app.delete('/api/reports/:id', requireAuth, requirePrincipal, async (req, res) =
   }
 });
 
+// ACCESOS CON SOPORTE PARA MÚLTIPLES PROPIETARIOS
 app.get('/api/users', requireAuth, requirePrincipal, async (req, res) => {
   try {
     const result = await db.execute(`
@@ -2478,19 +2560,23 @@ app.patch('/api/users/:id/role', requireAuth, requirePrincipal, async (req, res)
   try {
     const targetId = Number(req.params.id);
     const newRole = req.body.role;
-    if (!['principal', 'encargado', 'visual', 'pendiente', 'rechazado'].includes(newRole)) return res.status(400).json({ error: 'Rol no válido.' });
+    if (!['owner', 'principal', 'encargado', 'visual', 'pendiente', 'rechazado'].includes(newRole)) {
+      return res.status(400).json({ error: 'Rol no válido.' });
+    }
     if (targetId === req.user.id) return res.status(400).json({ error: 'No puedes cambiar tu propio rol.' });
 
     const oldRes = await db.execute({ sql: 'SELECT * FROM users WHERE id = ?', args: [targetId] });
     if (oldRes.rows.length === 0) return res.status(404).json({ error: 'Cuenta no encontrada.' });
     const target = formatUser(oldRes.rows[0]);
 
-    if (target.role === 'owner') return res.status(403).json({ error: 'No se puede modificar al Propietario.' });
-    if (req.user.role !== 'owner' && (target.role === 'principal' || newRole === 'principal')) {
-      return res.status(403).json({ error: 'Solo el Propietario puede asignar Encargados Principales.' });
+    if (target.is_root_owner) {
+      return res.status(403).json({ error: 'No se puede modificar al Propietario principal configurado en el servidor.' });
+    }
+    if (req.user.role !== 'owner' && (target.role === 'owner' || target.role === 'principal' || newRole === 'owner' || newRole === 'principal')) {
+      return res.status(403).json({ error: 'Solo un Propietario puede asignar o modificar Propietarios y Encargados Principales.' });
     }
 
-    await db.execute({ sql: "UPDATE users SET role = ? WHERE id = ? AND role != 'owner'", args: [newRole, targetId] });
+    await db.execute({ sql: 'UPDATE users SET role = ? WHERE id = ?', args: [newRole, targetId] });
     await recordAudit({
       user: req.user,
       action: 'UPDATE_USER_ROLE',
@@ -2518,11 +2604,15 @@ app.delete('/api/users/:id', requireAuth, requirePrincipal, async (req, res) => 
     if (oldRes.rows.length === 0) return res.status(404).json({ error: 'Cuenta no encontrada.' });
     const target = formatUser(oldRes.rows[0]);
 
-    if (target.role === 'owner') return res.status(403).json({ error: 'No puedes eliminar al Propietario.' });
-    if (req.user.role !== 'owner' && target.role === 'principal') return res.status(403).json({ error: 'Solo el Propietario puede eliminar a un Encargado Principal.' });
+    if (target.is_root_owner) {
+      return res.status(403).json({ error: 'No puedes eliminar al Propietario principal configurado en el servidor.' });
+    }
+    if (req.user.role !== 'owner' && (target.role === 'owner' || target.role === 'principal')) {
+      return res.status(403).json({ error: 'Solo un Propietario puede eliminar a otro Propietario o Encargado Principal.' });
+    }
 
     await db.execute({ sql: 'UPDATE businesses SET encargado_user_id = NULL WHERE encargado_user_id = ?', args: [targetId] });
-    await db.execute({ sql: "DELETE FROM users WHERE id = ? AND role != 'owner'", args: [targetId] });
+    await db.execute({ sql: 'DELETE FROM users WHERE id = ?', args: [targetId] });
 
     await recordAudit({
       user: req.user,
@@ -2644,10 +2734,14 @@ app.post('/api/audit/:id/revert', requireAuth, requirePrincipal, async (req, res
       await setSetting('banner', before);
       io.emit('banner:updated');
     } else if (log.entity_type === 'user' && log.action === 'UPDATE_USER_ROLE' && before) {
-      if (req.user.role !== 'owner' && before.role === 'principal') {
-        return res.status(403).json({ error: 'Solo el Propietario puede revertir roles de Encargado Principal.' });
+      const targetRes = await db.execute({ sql: 'SELECT discord_id FROM users WHERE id = ?', args: [before.id] });
+      if (targetRes.rows.length > 0 && isRootOwnerDiscordId(targetRes.rows[0].discord_id)) {
+        return res.status(403).json({ error: 'No se puede revertir el rol del Propietario principal.' });
       }
-      await db.execute({ sql: "UPDATE users SET role = ? WHERE id = ? AND role != 'owner'", args: [before.role, before.id] });
+      if (req.user.role !== 'owner' && (before.role === 'owner' || before.role === 'principal')) {
+        return res.status(403).json({ error: 'Solo un Propietario puede revertir roles de Propietario o Encargado Principal.' });
+      }
+      await db.execute({ sql: 'UPDATE users SET role = ? WHERE id = ?', args: [before.role, before.id] });
       io.emit('users:updated');
       io.emit('user:roleChanged', { userId: before.id, role: before.role });
     } else {

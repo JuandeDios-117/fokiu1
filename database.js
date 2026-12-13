@@ -83,7 +83,7 @@ async function initDB() {
     )
   `);
 
-  // Historial de ventas
+  // Historial de ventas (incluye soporte de descuentos)
   await db.execute(`
     CREATE TABLE IF NOT EXISTS business_sales (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -92,6 +92,10 @@ async function initDB() {
       seller_name TEXT NOT NULL,
       seller_discord_id TEXT NOT NULL,
       items_json TEXT NOT NULL DEFAULT '[]',
+      subtotal_sale REAL NOT NULL DEFAULT 0,
+      discount_type TEXT DEFAULT 'percent',
+      discount_value REAL NOT NULL DEFAULT 0,
+      discount_amount REAL NOT NULL DEFAULT 0,
       total_sale REAL NOT NULL DEFAULT 0,
       total_cost REAL NOT NULL DEFAULT 0,
       total_profit REAL NOT NULL DEFAULT 0,
@@ -207,7 +211,11 @@ async function initDB() {
     "ALTER TABLE businesses ADD COLUMN discord_role_id TEXT DEFAULT ''",
     "ALTER TABLE businesses ADD COLUMN sub_bosses_json TEXT NOT NULL DEFAULT '[]'",
     "ALTER TABLE businesses ADD COLUMN jefe_discord_id TEXT DEFAULT ''",
-    "ALTER TABLE businesses ADD COLUMN subboss_discord_id TEXT DEFAULT ''"
+    "ALTER TABLE businesses ADD COLUMN subboss_discord_id TEXT DEFAULT ''",
+    'ALTER TABLE business_sales ADD COLUMN subtotal_sale REAL NOT NULL DEFAULT 0',
+    "ALTER TABLE business_sales ADD COLUMN discount_type TEXT DEFAULT 'percent'",
+    'ALTER TABLE business_sales ADD COLUMN discount_value REAL NOT NULL DEFAULT 0',
+    'ALTER TABLE business_sales ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0'
   ];
 
   for (const sql of safeMigrations) {
