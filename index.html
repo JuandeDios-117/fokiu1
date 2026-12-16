@@ -40,7 +40,7 @@
         <div style="margin-top:7px;"><span class="muted">ID Discord:</span> <span id="pend-discord" class="discord-copy"></span></div>
       </div>
       <div style="display:flex; gap:10px; justify-content:center;">
-        <button id="btn-recheck" class="btn btn-white" type="button">🔄 Verificar</button>
+        <button id="btn-recheck" class="btn btn-white" type="button">↻ Verificar</button>
         <button class="btn" type="button" onclick="logout()">Cerrar sesión</button>
       </div>
     </div>
@@ -57,7 +57,7 @@
         </div>
       </div>
       <div id="selector-cards" class="dest-list"></div>
-      <div class="selector-logout"><button class="link-btn" type="button" onclick="logout()">↪ Cerrar sesión</button></div>
+      <div class="selector-logout"><button class="link-btn" type="button" onclick="logout()">→ Cerrar sesión</button></div>
     </div>
   </section>
 
@@ -66,42 +66,42 @@
     <aside class="sidebar">
       <div>
         <div class="sb-brand">
-          <div class="sb-brand-name">🛡️ ORIGEN RP</div>
+          <div class="sb-brand-name">◈ ORIGEN RP</div>
           <div class="sb-brand-sub">RENOVACIONES</div>
-          <div id="admin-bot-pill" class="pill pill-gray" style="margin-top:9px;">🤖 Bot: Verificando</div>
+          <div id="admin-bot-pill" class="pill pill-gray" style="margin-top:9px;">• Bot: Verificando</div>
         </div>
 
         <div class="sb-section-label">PLATAFORMA</div>
         <nav class="sb-nav">
           <button class="sb-btn active" id="atab-inicio" data-aview="inicio"><span class="sb-btn-left">⊞ Inicio</span></button>
-          <button class="sb-btn" id="atab-negocios" data-aview="negocios"><span class="sb-btn-left">🏪 Negocios</span></button>
-          <button class="sb-btn" id="atab-calendario" data-aview="calendario"><span class="sb-btn-left">📅 Calendario</span></button>
+          <button class="sb-btn" id="atab-negocios" data-aview="negocios"><span class="sb-btn-left">◈ Negocios</span></button>
+          <button class="sb-btn" id="atab-calendario" data-aview="calendario"><span class="sb-btn-left">▣ Calendario</span></button>
         </nav>
 
         <div class="sb-section-label">OPERACIONES</div>
         <nav class="sb-nav">
-          <button class="sb-btn" id="atab-informes" data-aview="informes"><span class="sb-btn-left">📝 Informes Semanales</span></button>
+          <button class="sb-btn" id="atab-informes" data-aview="informes"><span class="sb-btn-left">≡ Informes Semanales</span></button>
           <button class="sb-btn hidden" id="atab-eventos" data-aview="eventos">
-            <span class="sb-btn-left">🎉 Eventos</span>
+            <span class="sb-btn-left">❖ Eventos</span>
             <span id="badge-events" class="sb-badge hidden">0</span>
           </button>
         </nav>
 
         <div id="sb-admin-section-title" class="sb-section-label hidden">ADMINISTRACIÓN</div>
         <nav class="sb-nav">
-          <button class="sb-btn hidden" id="atab-comunicados" data-aview="comunicados"><span class="sb-btn-left">📡 Comunicados &amp; Logs</span></button>
+          <button class="sb-btn hidden" id="atab-comunicados" data-aview="comunicados"><span class="sb-btn-left">◎ Comunicados &amp; Logs</span></button>
           <button class="sb-btn hidden" id="atab-accesos" data-aview="accesos">
-            <span class="sb-btn-left">🔐 Accesos</span>
+            <span class="sb-btn-left">◇ Accesos</span>
             <span id="badge-users" class="sb-badge hidden">0</span>
           </button>
-          <button class="sb-btn hidden" id="atab-auditoria" data-aview="auditoria"><span class="sb-btn-left">📜 Auditoría</span></button>
+          <button class="sb-btn hidden" id="atab-auditoria" data-aview="auditoria"><span class="sb-btn-left">≡ Auditoría</span></button>
         </nav>
       </div>
 
       <div class="sb-footer">
         <div class="sb-footer-icons">
           <button class="sb-icon-btn" type="button" onclick="openSelector()">⇄ Destino</button>
-          <button class="sb-icon-btn" type="button" onclick="logout()">↪ Salir</button>
+          <button class="sb-icon-btn" type="button" onclick="logout()">→ Salir</button>
         </div>
         <div class="sb-user-card">
           <div class="sb-user">
@@ -138,22 +138,22 @@
 
         <div class="kpi-grid-4">
           <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• NEGOCIOS TOTALES</div><div class="kpi-num" id="kpi-total">0</div><div class="kpi-foot">registrados en el censo</div></div><div class="kpi-icon">⊞</div></div></div>
-          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• DISPONIBLES</div><div class="kpi-num" id="kpi-disp" style="color:var(--blue);">0</div><div class="kpi-foot">listos para entregar</div></div><div class="kpi-icon" style="color:var(--blue); border-color:rgba(56,189,248,0.35); background:var(--blue-bg);">🏪</div></div></div>
-          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• PRONTO / CORTESÍA</div><div class="kpi-num" id="kpi-pronto" style="color:var(--yellow);">0</div><div class="kpi-foot">próximos 5d o 3d cortesía</div></div><div class="kpi-icon" style="color:var(--yellow); border-color:rgba(245,158,11,0.35); background:var(--yellow-bg);">🕒</div></div></div>
-          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• EXPIRADOS</div><div class="kpi-num" id="kpi-exp" style="color:var(--red);">0</div><div class="kpi-foot">tras pasar 3d de cortesía</div></div><div class="kpi-icon" style="color:var(--red); border-color:rgba(244,63,94,0.35); background:var(--red-bg);">⚠️</div></div></div>
+          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• DISPONIBLES</div><div class="kpi-num" id="kpi-disp" style="color:var(--blue);">0</div><div class="kpi-foot">listos para entregar</div></div><div class="kpi-icon" style="color:var(--blue); border-color:rgba(56,189,248,0.35); background:var(--blue-bg);">◈</div></div></div>
+          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• PRONTO / CORTESÍA</div><div class="kpi-num" id="kpi-pronto" style="color:var(--yellow);">0</div><div class="kpi-foot">próximos 5d o 3d cortesía</div></div><div class="kpi-icon" style="color:var(--yellow); border-color:rgba(245,158,11,0.35); background:var(--yellow-bg);">◔</div></div></div>
+          <div class="kpi-card"><div class="kpi-top"><div><div class="kpi-label">• EXPIRADOS</div><div class="kpi-num" id="kpi-exp" style="color:var(--red);">0</div><div class="kpi-foot">tras pasar 3d de cortesía</div></div><div class="kpi-icon" style="color:var(--red); border-color:rgba(244,63,94,0.35); background:var(--red-bg);">!</div></div></div>
         </div>
 
         <div class="admin-cols-3">
           <div class="col-box">
-            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--blue);">🏪</span> DISPONIBLES</div><span id="col-count-disp" class="col-count" style="background:var(--blue-bg); color:var(--blue); border:1px solid rgba(56,189,248,0.38);">0</span></div>
+            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--blue);">◈</span> DISPONIBLES</div><span id="col-count-disp" class="col-count" style="background:var(--blue-bg); color:var(--blue); border:1px solid rgba(56,189,248,0.38);">0</span></div>
             <div id="col-list-disp" class="mini-biz-list"></div>
           </div>
           <div class="col-box">
-            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--yellow);">🕒</span> VENCEN PRONTO / CORTESÍA</div><span id="col-count-pronto" class="col-count" style="background:var(--yellow-bg); color:var(--yellow); border:1px solid rgba(245,158,11,0.38);">0</span></div>
+            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--yellow);">◔</span> VENCEN PRONTO / CORTESÍA</div><span id="col-count-pronto" class="col-count" style="background:var(--yellow-bg); color:var(--yellow); border:1px solid rgba(245,158,11,0.38);">0</span></div>
             <div id="col-list-pronto" class="mini-biz-list"></div>
           </div>
           <div class="col-box">
-            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--red);">⚠️</span> EXPIRADOS</div><span id="col-count-exp" class="col-count" style="background:var(--red-bg); color:var(--red); border:1px solid rgba(244,63,94,0.38);">0</span></div>
+            <div class="col-box-head"><div class="col-box-title"><span style="color:var(--red);">!</span> EXPIRADOS</div><span id="col-count-exp" class="col-count" style="background:var(--red-bg); color:var(--red); border:1px solid rgba(244,63,94,0.38);">0</span></div>
             <div id="col-list-exp" class="mini-biz-list"></div>
           </div>
         </div>
@@ -208,7 +208,7 @@
       <section id="aview-calendario" class="aview anim-fade hidden">
         <div class="panel-card">
           <div class="panel-head">
-            <div><h3>📅 Calendario de Renovaciones</h3><span class="muted">Verde: Activo · Amarillo: Vence pronto · Naranja: Cortesía (3d) · Rojo: Expirado</span></div>
+            <div><h3>▣ Calendario de Renovaciones</h3><span class="muted">Verde: Activo · Amarillo: Vence pronto · Naranja: Cortesía (3d) · Rojo: Expirado</span></div>
             <div class="action-group" style="align-items:center;">
               <button id="cal-prev" class="btn btn-sm" type="button">◀</button>
               <strong id="cal-month-label" style="min-width:170px; text-align:center; text-transform:capitalize; font-size:0.98rem;"></strong>
@@ -229,9 +229,9 @@
 
         <div id="ops-assign-card" class="panel-card hidden">
           <div class="panel-head">
-            <div><h3>📋 Asignación de Negocios a Encargados</h3><span class="muted">Designa qué locales revisa cada Encargado de Negocios.</span></div>
+            <div><h3>≡ Asignación de Negocios a Encargados</h3><span class="muted">Designa qué locales revisa cada Encargado de Negocios.</span></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="assign-search" name="q_assign_nofill" autocomplete="off" placeholder="🔍 Buscar local o dueño..." style="width:220px;" />
+              <input type="text" id="assign-search" name="q_assign_nofill" autocomplete="off" placeholder="Buscar local o dueño..." style="width:220px;" />
               <select id="assign-filter-enc" style="width:200px;"><option value="">Todos los Encargados</option></select>
             </div>
           </div>
@@ -251,13 +251,13 @@
         <div class="ops-top-grid">
           <div class="panel-card" style="margin-bottom:0;">
             <div class="panel-head">
-              <h3>🏪 Locales a mi Cargo (<span id="my-assigned-count">0</span>)</h3>
-              <button id="btn-open-report-modal" class="btn btn-white btn-sm hidden" type="button" onclick="openWeeklyReportModal()">📋 Registrar Informe Semanal</button>
+              <h3>◈ Locales a mi Cargo (<span id="my-assigned-count">0</span>)</h3>
+              <button id="btn-open-report-modal" class="btn btn-white btn-sm hidden" type="button" onclick="openWeeklyReportModal()">＋ Registrar Informe Semanal</button>
             </div>
             <div class="panel-body"><div id="my-assigned-cards" class="assigned-cards-grid"></div></div>
           </div>
           <div class="panel-card" style="margin-bottom:0;">
-            <div class="panel-head"><h3>📈 Estado de Operaciones</h3></div>
+            <div class="panel-head"><h3>▲ Estado de Operaciones</h3></div>
             <div class="panel-body">
               <div class="ops-stat-row"><span class="muted">Total de Locales</span><strong id="ops-stat-total" style="font-size:1.25rem;">0</strong></div>
               <div class="ops-stat-row"><span class="muted">Informes Semanales (Lotes)</span><strong id="ops-stat-batches" style="font-size:1.25rem;">0</strong></div>
@@ -268,8 +268,8 @@
 
         <div class="panel-card">
           <div class="panel-head">
-            <h3>📚 Historial de Informes Semanales (<span id="rep-batches-count">0</span>)</h3>
-            <input type="text" id="rep-search" name="q_rep_nofill" autocomplete="off" placeholder="🔍 Filtrar por local, encargado o sanción..." style="max-width:300px;" />
+            <h3>≡ Historial de Informes Semanales (<span id="rep-batches-count">0</span>)</h3>
+            <input type="text" id="rep-search" name="q_rep_nofill" autocomplete="off" placeholder="Filtrar por local, encargado o sanción..." style="max-width:300px;" />
           </div>
           <div class="panel-body" id="reports-unified-list"></div>
         </div>
@@ -279,7 +279,7 @@
       <section id="aview-eventos" class="aview anim-fade hidden">
         <div class="toolbar">
           <div>
-            <h1 class="biz-page-title" style="font-size:1.65rem;">🎉 SOLICITUDES DE EVENTOS</h1>
+            <h1 class="biz-page-title" style="font-size:1.65rem;">❖ SOLICITUDES DE EVENTOS</h1>
             <p class="muted">Revisa cómo quedará el anuncio en Discord y autorízalo para que el bot lo publique automáticamente.</p>
           </div>
           <div class="filter-pills">
@@ -293,12 +293,12 @@
         <div class="panel-card">
           <div class="panel-head">
             <div>
-              <h3>📢 Canal de Discord para Publicar Eventos</h3>
+              <h3>◎ Canal de Discord para Publicar Eventos</h3>
               <span class="muted">Al autorizar un evento, el bot enviará el mensaje y su imagen directamente a este canal.</span>
             </div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <input type="text" id="ev-channel-input" name="f_ev_chan_nofill" autocomplete="off" placeholder="ID del canal de Discord" style="width:240px;" />
-              <button class="btn btn-white btn-sm" type="button" id="btn-save-ev-channel">💾 Guardar Canal</button>
+              <button class="btn btn-white btn-sm" type="button" id="btn-save-ev-channel">✓ Guardar Canal</button>
             </div>
           </div>
         </div>
@@ -311,14 +311,14 @@
         <div class="panel-card">
           <div class="panel-head">
             <div class="comm-head-left">
-              <div class="comm-icon">📡</div>
+              <div class="comm-icon">◎</div>
               <div>
                 <div style="display:flex; align-items:center; gap:9px;"><strong style="font-size:1rem; letter-spacing:0.04em;">COMUNICADOS</strong><span id="comm-live-pill" class="pill pill-gray">INACTIVO</span></div>
                 <div class="muted" style="font-size:0.84rem;">Banner visible en los portales de negocios · Aviso directo a Discord</div>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <button class="btn btn-sm" type="button" onclick="openBroadcastModal()">📢 Enviar a Discord</button>
+              <button class="btn btn-sm" type="button" onclick="openBroadcastModal()">▸ Enviar a Discord</button>
               <button class="btn btn-sm" type="button" onclick="toggleCardBody('comm-body', this)">⌃</button>
             </div>
           </div>
@@ -340,7 +340,7 @@
               <div id="comm-preview" class="portal-banner info"><div><div class="portal-banner-title">● <span id="comm-prev-title">SIN TÍTULO</span></div><div class="portal-banner-msg" id="comm-prev-msg">Escribe un mensaje para previsualizar el banner.</div></div></div>
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
-              <button class="btn btn-green" type="button" onclick="saveBannerSettings(true)">📡 Publicar Banner</button>
+              <button class="btn btn-green" type="button" onclick="saveBannerSettings(true)">✓ Publicar Banner</button>
               <button class="btn btn-red" type="button" onclick="saveBannerSettings(false)">✕ Retirar Banner</button>
               <button class="btn" type="button" onclick="saveBannerSettings(null)">Guardar cambios</button>
             </div>
@@ -350,7 +350,7 @@
         <div class="panel-card">
           <div class="panel-head">
             <div class="comm-head-left">
-              <div class="comm-icon neutral">📡</div>
+              <div class="comm-icon neutral">≡</div>
               <div><strong style="font-size:1rem; letter-spacing:0.04em;">CANALES DE LOGS</strong><div class="muted" style="font-size:0.84rem;">ID del canal de Discord por evento. Vacío = no se registra.</div></div>
             </div>
             <button class="btn btn-sm" type="button" onclick="toggleCardBody('logs-channels-body', this)">⌃</button>
@@ -358,31 +358,31 @@
           <div id="logs-channels-body" class="panel-body">
             <form id="log-channels-form" autocomplete="off">
               <div class="form-grid-2">
-                <div class="form-group"><label for="log-ch-negocio_creado">🏪 NEGOCIO CREADO</label><input type="text" id="log-ch-negocio_creado" name="lc_1" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-negocio_entregado">🎉 NEGOCIO ENTREGADO</label><input type="text" id="log-ch-negocio_entregado" name="lc_2" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-negocio_editado">✏️ NEGOCIO EDITADO</label><input type="text" id="log-ch-negocio_editado" name="lc_3" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-negocio_renovado">🔄 NEGOCIO RENOVADO</label><input type="text" id="log-ch-negocio_renovado" name="lc_4" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-negocio_liberado">🔓 NEGOCIO LIBERADO</label><input type="text" id="log-ch-negocio_liberado" name="lc_5" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-negocio_expirado">❌ NEGOCIO EXPIRADO</label><input type="text" id="log-ch-negocio_expirado" name="lc_6" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-jefe_anadido">👑 JEFE AÑADIDO</label><input type="text" id="log-ch-jefe_anadido" name="lc_7" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-jefe_retirado">👑 JEFE RETIRADO</label><input type="text" id="log-ch-jefe_retirado" name="lc_8" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-subusuario_anadido">👤 EMPLEADO AÑADIDO</label><input type="text" id="log-ch-subusuario_anadido" name="lc_9" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-subusuario_retirado">👤 MIEMBRO RETIRADO</label><input type="text" id="log-ch-subusuario_retirado" name="lc_10" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-subjefe_ascendido">🛡️ SUB-JEFE ASCENDIDO</label><input type="text" id="log-ch-subjefe_ascendido" name="lc_11" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
-                <div class="form-group"><label for="log-ch-subjefe_degradado">🛡️ SUB-JEFE DEGRADADO</label><input type="text" id="log-ch-subjefe_degradado" name="lc_12" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-negocio_creado">• NEGOCIO CREADO</label><input type="text" id="log-ch-negocio_creado" name="lc_1" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-negocio_entregado">• NEGOCIO ENTREGADO</label><input type="text" id="log-ch-negocio_entregado" name="lc_2" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-negocio_editado">• NEGOCIO EDITADO</label><input type="text" id="log-ch-negocio_editado" name="lc_3" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-negocio_renovado">• NEGOCIO RENOVADO</label><input type="text" id="log-ch-negocio_renovado" name="lc_4" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-negocio_liberado">• NEGOCIO LIBERADO</label><input type="text" id="log-ch-negocio_liberado" name="lc_5" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-negocio_expirado">• NEGOCIO EXPIRADO</label><input type="text" id="log-ch-negocio_expirado" name="lc_6" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-jefe_anadido">• JEFE AÑADIDO</label><input type="text" id="log-ch-jefe_anadido" name="lc_7" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-jefe_retirado">• JEFE RETIRADO</label><input type="text" id="log-ch-jefe_retirado" name="lc_8" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-subusuario_anadido">• EMPLEADO AÑADIDO</label><input type="text" id="log-ch-subusuario_anadido" name="lc_9" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-subusuario_retirado">• MIEMBRO RETIRADO</label><input type="text" id="log-ch-subusuario_retirado" name="lc_10" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-subjefe_ascendido">• SUB-JEFE ASCENDIDO</label><input type="text" id="log-ch-subjefe_ascendido" name="lc_11" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
+                <div class="form-group"><label for="log-ch-subjefe_degradado">• SUB-JEFE DEGRADADO</label><input type="text" id="log-ch-subjefe_degradado" name="lc_12" autocomplete="off" placeholder="ID del canal (vacío = desactivado)" /></div>
               </div>
               <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-top:10px; padding-top:16px; border-top:1px solid var(--border);">
-                <button type="submit" class="btn btn-white">💾 Guardar canales de logs</button>
+                <button type="submit" class="btn btn-white">✓ Guardar canales de logs</button>
                 <div>
                   <div class="muted" style="font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:7px;">Vista previa en Discord</div>
                   <div class="discord-embed-preview">
-                    <div class="discord-embed-title">🎉 Negocio entregado</div>
+                    <div class="discord-embed-title">Negocio entregado</div>
                     <div class="discord-embed-grid">
-                      <div class="discord-embed-field"><strong>🏪 Negocio</strong><span>Autoexotic</span></div>
-                      <div class="discord-embed-field"><strong>👤 Dueño</strong><span>Luciano</span></div>
-                      <div class="discord-embed-field"><strong>📅 Renovación</strong><span>2026-12-30</span></div>
+                      <div class="discord-embed-field"><strong>Negocio</strong><span>Autoexotic</span></div>
+                      <div class="discord-embed-field"><strong>Dueño</strong><span>Luciano</span></div>
+                      <div class="discord-embed-field"><strong>Renovación</strong><span>2026-12-30</span></div>
                     </div>
-                    <div class="discord-embed-field"><strong>🛠️ Acción por</strong><span>Admin (<span style="background:rgba(88,101,242,0.3); color:#c9cdfb; padding:1px 5px; border-radius:4px;">@Staff</span>)</span></div>
+                    <div class="discord-embed-field"><strong>Acción por</strong><span>Admin (<span style="background:rgba(88,101,242,0.3); color:#c9cdfb; padding:1px 5px; border-radius:4px;">@Staff</span>)</span></div>
                     <div class="discord-embed-footer">Origen RP · Logs · Hoy</div>
                   </div>
                 </div>
@@ -395,7 +395,7 @@
       <!-- ADMIN: ACCESOS -->
       <section id="aview-accesos" class="aview anim-fade hidden">
         <div class="panel-card">
-          <div class="panel-head"><div><h3>🔐 Control de Accesos a Administración</h3><span class="muted">Propietario: control total y asignar propietarios · Principal: gestión total · Encargado: sus locales e informes · Visual: lectura</span></div></div>
+          <div class="panel-head"><div><h3>◇ Control de Accesos a Administración</h3><span class="muted">Propietario: control total y asignar propietarios · Principal: gestión total · Encargado: sus locales e informes · Visual: lectura</span></div></div>
           <div class="table-wrap"><table><thead><tr><th>Usuario Discord</th><th>ID de Discord</th><th>Rol Admin</th><th>Acciones</th></tr></thead><tbody id="users-tbody"></tbody></table></div>
         </div>
       </section>
@@ -404,8 +404,8 @@
       <section id="aview-auditoria" class="aview anim-fade hidden">
         <div class="panel-card">
           <div class="panel-head">
-            <div><h3>📜 Auditoría Detallada</h3><span class="muted">Registro de movimientos con reversión en un clic</span></div>
-            <input type="text" id="audit-search" name="q_audit_nofill" autocomplete="off" placeholder="🔍 Buscar en auditoría..." style="max-width:280px;" />
+            <div><h3>≡ Auditoría Detallada</h3><span class="muted">Registro de movimientos con reversión en un clic</span></div>
+            <input type="text" id="audit-search" name="q_audit_nofill" autocomplete="off" placeholder="Buscar en auditoría..." style="max-width:280px;" />
           </div>
           <div class="table-wrap"><table><thead><tr><th>Fecha / Hora</th><th>Responsable</th><th>Acción &amp; Detalle</th><th>Revertir</th></tr></thead><tbody id="audit-tbody"></tbody></table></div>
         </div>
@@ -418,7 +418,7 @@
     <aside class="sidebar">
       <div>
         <div class="sb-brand">
-          <div class="sb-brand-name">🏢 <span id="bp-sb-bizname">NEGOCIO</span></div>
+          <div class="sb-brand-name">◈ <span id="bp-sb-bizname">NEGOCIO</span></div>
           <span id="bp-sb-status" class="pill pill-green" style="margin-top:6px;">ACTIVO</span>
         </div>
         <div class="sb-user" style="padding:8px 8px 16px;">
@@ -427,16 +427,16 @@
         </div>
         <nav class="sb-nav">
           <button class="sb-btn active-white" data-bview="inicio"><span class="sb-btn-left">⊞ Inicio</span></button>
-          <button class="sb-btn" data-bview="calculadora"><span class="sb-btn-left">🧮 Calculadora</span></button>
-          <button class="sb-btn" data-bview="historial"><span class="sb-btn-left">🕒 Historial</span></button>
-          <button class="sb-btn" data-bview="evento"><span class="sb-btn-left">📅 Solicitar Evento</span></button>
-          <button class="sb-btn" data-bview="ajustes"><span class="sb-btn-left">⚙️ Ajustes</span></button>
-          <button class="sb-btn" data-bview="equipo"><span class="sb-btn-left">👥 Equipo</span></button>
+          <button class="sb-btn" data-bview="calculadora"><span class="sb-btn-left">▦ Calculadora</span></button>
+          <button class="sb-btn" data-bview="historial"><span class="sb-btn-left">◔ Historial</span></button>
+          <button class="sb-btn" data-bview="evento"><span class="sb-btn-left">❖ Solicitar Evento</span></button>
+          <button class="sb-btn" data-bview="ajustes"><span class="sb-btn-left">⌘ Ajustes</span></button>
+          <button class="sb-btn" data-bview="equipo"><span class="sb-btn-left">◎ Equipo</span></button>
         </nav>
       </div>
       <div class="sb-footer">
         <button class="sb-btn" type="button" onclick="openSelector()"><span class="sb-btn-left">⇄ Cambiar destino</span></button>
-        <button class="sb-btn" type="button" onclick="logout()"><span class="sb-btn-left">↪ Cerrar Sesión</span></button>
+        <button class="sb-btn" type="button" onclick="logout()"><span class="sb-btn-left">→ Cerrar Sesión</span></button>
       </div>
     </aside>
 
@@ -453,7 +453,7 @@
 
         <div id="bp-grace-alert" class="portal-banner aviso hidden" style="margin-bottom:18px;">
           <div>
-            <div class="portal-banner-title">🛡️ PERÍODO DE CORTESÍA ACTIVO (3 DÍAS)</div>
+            <div class="portal-banner-title">● PERÍODO DE CORTESÍA ACTIVO (3 DÍAS)</div>
             <div class="portal-banner-msg" id="bp-grace-msg">Tu fecha de renovación venció y tienes 3 días de cortesía antes de que el negocio expire.</div>
           </div>
         </div>
@@ -461,13 +461,13 @@
         <div class="biz-summary-card">
           <div class="biz-summary-top">
             <div class="biz-summary-id">
-              <div class="dest-icon">🏢</div>
+              <div class="dest-icon">◈</div>
               <div><h2 id="bp-ov-name" style="font-size:1.38rem; font-weight:800;"></h2><div id="bp-ov-owner" class="muted"></div></div>
             </div>
             <span id="bp-ov-status" class="pill pill-green">ACTIVO</span>
           </div>
           <div class="biz-summary-grid">
-            <div class="meta-item"><small>VENCIMIENTO</small><strong id="bp-ov-renewal">📅 —</strong></div>
+            <div class="meta-item"><small>VENCIMIENTO</small><strong id="bp-ov-renewal">—</strong></div>
             <div class="meta-item"><small>DÍAS RESTANTES</small><strong id="bp-ov-days">—</strong></div>
             <div class="meta-item"><small>CAPITAL</small><strong id="bp-ov-capital" style="color:#34d399;">$0</strong></div>
             <div class="meta-item"><small>PRECIO MENSUAL</small><strong id="bp-ov-xp" class="xp-purple">0 XP</strong></div>
@@ -476,7 +476,7 @@
 
         <div id="bp-renew-card" class="biz-bar-card hidden" style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:13px;">
-            <span style="color:#34d399; font-size:1.25rem;">🔄</span>
+            <span style="color:#34d399; font-size:1.25rem;">↻</span>
             <div>
               <div style="font-size:0.88rem; font-weight:800; letter-spacing:0.04em; text-transform:uppercase;">RENOVACIÓN DEL NEGOCIO</div>
               <div id="bp-renew-sub" class="muted" style="font-size:0.86rem;">Control exclusivo del Encargado Principal.</div>
@@ -486,7 +486,7 @@
         </div>
 
         <div id="bp-capital-card" class="biz-bar-card hidden">
-          <div style="font-size:0.86rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase;">💳 AJUSTAR CAPITAL <span class="pill pill-blue" style="margin-left:8px;">SOLO ENCARGADO PRINCIPAL</span></div>
+          <div style="font-size:0.86rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase;">◈ AJUSTAR CAPITAL <span class="pill pill-blue" style="margin-left:8px;">SOLO ENCARGADO PRINCIPAL</span></div>
           <div class="capital-row">
             <input type="number" id="bp-capital-input" name="f_cap_amt" autocomplete="off" min="1" step="1" placeholder="Importe a añadir o retirar" />
             <button class="btn btn-green" type="button" onclick="adjustBusinessCapital('add')">＋ Añadir</button>
@@ -496,13 +496,13 @@
         </div>
 
         <div class="biz-metrics-3">
-          <div class="biz-metric-card"><small>ÓRDENES TOTALES</small><div class="biz-metric-val" id="bp-stat-orders">0</div><div class="muted">🛒 Ventas registradas</div></div>
-          <div class="biz-metric-card"><small>TOTAL VENTAS</small><div class="biz-metric-val" id="bp-stat-sales">$0</div><div class="muted">📈 Ingresos acumulados</div></div>
-          <div class="biz-metric-card"><small>BENEFICIO TOTAL</small><div class="biz-metric-val magenta" id="bp-stat-profit">$0</div><div style="color:var(--purple); font-size:0.88rem;">🏅 Ganancia neta</div></div>
+          <div class="biz-metric-card"><small>ÓRDENES TOTALES</small><div class="biz-metric-val" id="bp-stat-orders">0</div><div class="muted">Ventas registradas</div></div>
+          <div class="biz-metric-card"><small>TOTAL VENTAS</small><div class="biz-metric-val" id="bp-stat-sales">$0</div><div class="muted">Ingresos acumulados</div></div>
+          <div class="biz-metric-card"><small>BENEFICIO TOTAL</small><div class="biz-metric-val magenta" id="bp-stat-profit">$0</div><div style="color:var(--purple); font-size:0.88rem;">Ganancia neta</div></div>
         </div>
 
         <div class="panel-card">
-          <div class="panel-head"><h3>🏆 Empleado de la Semana</h3><span class="muted" style="font-size:0.78rem; letter-spacing:0.06em; text-transform:uppercase;">REINICIA CADA LUNES</span></div>
+          <div class="panel-head"><h3>★ Empleado de la Semana</h3><span class="muted" style="font-size:0.78rem; letter-spacing:0.06em; text-transform:uppercase;">REINICIA CADA LUNES</span></div>
           <div class="panel-body" id="bp-weekly-board"></div>
         </div>
       </section>
@@ -514,21 +514,21 @@
         <div class="calc-layout">
           <div class="panel-card">
             <div class="panel-head">
-              <h3>📦 Ítems a la Venta</h3>
+              <h3>◈ Ítems a la Venta</h3>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <input type="text" id="calc-search" name="q_calc_nofill" autocomplete="off" placeholder="🔍 Buscar..." style="width:185px;" />
+                <input type="text" id="calc-search" name="q_calc_nofill" autocomplete="off" placeholder="Buscar..." style="width:185px;" />
                 <select id="calc-cat-filter" style="width:155px;"><option value="">Todas</option></select>
               </div>
             </div>
             <div class="panel-body"><div id="calc-items-grid" class="calc-items-grid"></div></div>
           </div>
           <div class="panel-card">
-            <div class="panel-head"><h3>🧾 Orden Actual</h3><button class="btn btn-sm" type="button" onclick="clearCart()">Limpiar</button></div>
+            <div class="panel-head"><h3>≡ Orden Actual</h3><button class="btn btn-sm" type="button" onclick="clearCart()">Limpiar</button></div>
             <div class="panel-body">
               <div id="calc-cart-list" style="display:flex; flex-direction:column; gap:9px; margin-bottom:16px;"></div>
 
               <div class="discount-box">
-                <label style="font-size:0.74rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);">🏷️ DESCUENTO PERSONALIZADO (OPCIONAL)</label>
+                <label style="font-size:0.74rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);">◇ DESCUENTO PERSONALIZADO (OPCIONAL)</label>
                 <div class="discount-row">
                   <select id="calc-discount-type" style="width:140px; flex-shrink:0;">
                     <option value="percent">% Porcentaje</option>
@@ -551,12 +551,12 @@
               <div class="form-group"><label for="calc-notes">Notas (opcional)</label><input type="text" id="calc-notes" name="f_sale_note" autocomplete="off" placeholder="Detalles de la venta..." /></div>
               <div style="background:var(--input); border:1px solid var(--border); border-radius:12px; padding:15px; margin-bottom:16px; display:flex; flex-direction:column; gap:7px; font-size:0.95rem;">
                 <div style="display:flex; justify-content:space-between;"><span class="muted">Subtotal:</span><strong id="cart-subtotal">$0</strong></div>
-                <div id="cart-discount-row" class="hidden" style="display:flex; justify-content:space-between; color:#fcd34d;"><span>🏷️ Descuento:</span><strong id="cart-discount">-$0</strong></div>
+                <div id="cart-discount-row" class="hidden" style="display:flex; justify-content:space-between; color:#fcd34d;"><span>Descuento:</span><strong id="cart-discount">-$0</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span class="muted">Costo total:</span><strong id="cart-cost">$0</strong></div>
                 <div style="display:flex; justify-content:space-between; padding-top:6px; border-top:1px solid var(--border);"><span class="muted">Total Venta:</span><strong id="cart-total" style="font-size:1.18rem; color:#34d399;">$0</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span class="muted">Beneficio Neto:</span><strong id="cart-profit" style="color:var(--purple);">$0</strong></div>
               </div>
-              <button id="btn-submit-sale" class="btn btn-white btn-full" type="button">✅ Registrar Venta</button>
+              <button id="btn-submit-sale" class="btn btn-white btn-full" type="button">✓ Registrar Venta</button>
             </div>
           </div>
         </div>
@@ -567,7 +567,7 @@
         <h1 class="biz-page-title">Historial de Ventas</h1>
         <p class="biz-page-sub">Registro detallado de todas las ventas realizadas en tu negocio.</p>
         <div class="panel-card">
-          <div class="panel-head"><h3>🕒 Ventas Registradas</h3><input type="text" id="sales-search" name="q_sales_nofill" autocomplete="off" placeholder="🔍 Buscar vendedor, cliente o ítem..." style="max-width:300px;" /></div>
+          <div class="panel-head"><h3>◔ Ventas Registradas</h3><input type="text" id="sales-search" name="q_sales_nofill" autocomplete="off" placeholder="Buscar vendedor, cliente o ítem..." style="max-width:300px;" /></div>
           <div class="table-wrap">
             <table><thead><tr><th>Fecha y Hora</th><th>Vendedor</th><th>Cliente</th><th>Ítems Vendidos</th><th>Total Venta</th><th>Beneficio</th><th id="th-sale-del" class="hidden">Acción</th></tr></thead><tbody id="bp-sales-tbody"></tbody></table>
           </div>
@@ -595,10 +595,10 @@
                   </div>
 
                   <div class="form-group">
-                    <label>🖼️ IMAGEN (OPCIONAL)</label>
+                    <label>IMAGEN (OPCIONAL)</label>
                     <input type="file" id="ev-file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" />
                     <div id="ev-dropzone" class="ev-dropzone">
-                      <div class="ev-dropzone-icon">⬆️</div>
+                      <div class="ev-dropzone-icon">↑</div>
                       <div class="ev-dropzone-title">Arrastra una imagen o haz clic para seleccionar</div>
                       <div class="ev-dropzone-sub">PNG, JPG, GIF, WebP · máx 4MB</div>
                     </div>
@@ -609,7 +609,7 @@
                     <input type="text" id="ev-image-url" name="f_ev_url_nofill" autocomplete="off" placeholder="...o pega una URL: https://..." />
                   </div>
 
-                  <button type="submit" class="btn btn-white">📅 Solicitar Evento</button>
+                  <button type="submit" class="btn btn-white">▸ Solicitar Evento</button>
                 </form>
               </div>
             </div>
@@ -634,7 +634,7 @@
             <div class="dc-preview-label">VISTA PREVIA DISCORD</div>
             <div class="dc-preview-box">
               <div class="dc-bot-header">
-                <div class="dc-bot-avatar">📢</div>
+                <div class="dc-bot-avatar">◈</div>
                 <div class="dc-bot-name">Origen RP · Eventos <span class="dc-bot-tag">BOT</span></div>
               </div>
               <div id="ev-live-preview" class="dc-msg-body">
@@ -646,7 +646,7 @@
         </div>
 
         <div class="panel-card">
-          <div class="panel-head"><h3>📋 Mis Solicitudes de Eventos</h3></div>
+          <div class="panel-head"><h3>≡ Mis Solicitudes de Eventos</h3></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Fecha</th><th>Título / Mensaje</th><th>Solicitado por</th><th>Estado</th><th>Respuesta Admin</th></tr></thead>
@@ -661,7 +661,7 @@
         <h1 class="biz-page-title">Ajustes de Calculadora</h1>
         <p class="biz-page-sub">Añade, edita o elimina los productos y servicios de tu calculadora.</p>
         <div id="bp-item-form-card" class="panel-card hidden">
-          <div class="panel-head"><h3 id="bp-item-form-title">➕ Añadir Ítem a la Calculadora</h3><button id="btn-cancel-item-edit" class="btn btn-sm hidden" type="button" onclick="resetItemForm()">Cancelar</button></div>
+          <div class="panel-head"><h3 id="bp-item-form-title">＋ Añadir Ítem a la Calculadora</h3><button id="btn-cancel-item-edit" class="btn btn-sm hidden" type="button" onclick="resetItemForm()">Cancelar</button></div>
           <div class="panel-body">
             <form id="bp-item-form" autocomplete="off">
               <input type="hidden" id="item-edit-id" />
@@ -671,12 +671,12 @@
                 <div class="form-group"><label for="item-cost">Costo ($)</label><input type="number" id="item-cost" name="f_it_co" autocomplete="off" min="0" step="1" value="0" /></div>
                 <div class="form-group"><label for="item-sell">Precio de Venta ($) *</label><input type="number" id="item-sell" name="f_it_se" autocomplete="off" min="0" step="1" value="0" required /></div>
               </div>
-              <button type="submit" id="btn-save-item" class="btn btn-white">💾 Guardar Ítem</button>
+              <button type="submit" id="btn-save-item" class="btn btn-white">✓ Guardar Ítem</button>
             </form>
           </div>
         </div>
         <div class="panel-card">
-          <div class="panel-head"><h3>📦 Ítems Configurados (<span id="bp-items-count">0</span>)</h3></div>
+          <div class="panel-head"><h3>◈ Ítems Configurados (<span id="bp-items-count">0</span>)</h3></div>
           <div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Categoría</th><th>Costo</th><th>Precio Venta</th><th>Beneficio</th><th id="th-item-actions" class="hidden">Acciones</th></tr></thead><tbody id="bp-items-tbody"></tbody></table></div>
         </div>
       </section>
@@ -686,7 +686,7 @@
         <h1 class="biz-page-title">Equipo del Negocio</h1>
         <p class="biz-page-sub">Agrega a tus empleados o sub-jefes con su ID de Discord: el bot asigna y retira sus roles automáticamente.</p>
         <div id="bp-team-form-card" class="panel-card hidden">
-          <div class="panel-head"><h3>➕ Añadir Miembro al Equipo</h3><span class="muted">Asigna acceso al panel y rol automático en Discord</span></div>
+          <div class="panel-head"><h3>＋ Añadir Miembro al Equipo</h3><span class="muted">Asigna acceso al panel y rol automático en Discord</span></div>
           <div class="panel-body">
             <form id="bp-team-form" autocomplete="off">
               <div class="form-grid">
@@ -695,17 +695,17 @@
                 <div class="form-group">
                   <label for="tm-role">Rango en el Negocio</label>
                   <select id="tm-role">
-                    <option value="Empleado">👤 Empleado (Rol del negocio + Calculadora)</option>
-                    <option value="Sub-jefe">🛡️ Sub-jefe (Rol negocio + Rol Sub-jefe + Gestión)</option>
+                    <option value="Empleado">Empleado (Rol del negocio + Calculadora)</option>
+                    <option value="Sub-jefe">Sub-jefe (Rol negocio + Rol Sub-jefe + Gestión)</option>
                   </select>
                 </div>
               </div>
-              <button type="submit" class="btn btn-white">➕ Añadir y Asignar Rol en Discord</button>
+              <button type="submit" class="btn btn-white">＋ Añadir y Asignar Rol en Discord</button>
             </form>
           </div>
         </div>
         <div class="panel-card">
-          <div class="panel-head"><h3>👥 Autoridades y Miembros con Acceso</h3><span id="bp-team-role-pill" class="pill pill-gray">Rol Negocio: —</span></div>
+          <div class="panel-head"><h3>◎ Autoridades y Miembros con Acceso</h3><span id="bp-team-role-pill" class="pill pill-gray">Rol Negocio: —</span></div>
           <div class="table-wrap"><table><thead><tr><th>Nombre / Cargo</th><th>ID de Discord</th><th>Rango</th><th id="th-team-actions" class="hidden">Acciones</th></tr></thead><tbody id="bp-team-tbody"></tbody></table></div>
         </div>
       </section>
@@ -716,7 +716,7 @@
   <div id="biz-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="biz-modal-title">🏪 Nuevo Negocio</h3>
+        <h3 id="biz-modal-title">◈ Nuevo Negocio</h3>
         <button class="btn btn-sm" type="button" onclick="closeModal('biz-modal')">✕</button>
       </div>
       <div class="modal-body">
@@ -724,52 +724,52 @@
           <input type="hidden" id="biz-id" />
           <div class="form-grid">
             <div class="form-group"><label for="biz-name">NOMBRE DEL NEGOCIO *</label><input type="text" id="biz-name" name="nb_name_nofill" autocomplete="off" spellcheck="false" placeholder="Ej. Vanilla Unicorn" required /></div>
-            <div class="form-group"><label for="biz-price">⚡ PRECIO MENSUAL (XP) *</label><input type="number" id="biz-price" name="nb_price_nofill" autocomplete="off" min="0" step="1" placeholder="Ej. 1000" required /></div>
+            <div class="form-group"><label for="biz-price">PRECIO MENSUAL (XP) *</label><input type="number" id="biz-price" name="nb_price_nofill" autocomplete="off" min="0" step="1" placeholder="Ej. 1000" required /></div>
           </div>
 
           <div class="authority-box">
-            <div class="authority-title">👑 AUTORIDADES DEL NEGOCIO (SOLO IDS DE DISCORD)</div>
+            <div class="authority-title">★ AUTORIDADES DEL NEGOCIO (SOLO IDS DE DISCORD)</div>
             <div class="form-grid-3">
-              <div class="form-group" style="margin-bottom:0;"><label for="biz-owner-discord">👑 ID DUEÑO</label><input type="text" id="biz-owner-discord" name="nb_oid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
-              <div class="form-group" style="margin-bottom:0;"><label for="biz-jefe-discord">⭐ ID JEFE</label><input type="text" id="biz-jefe-discord" name="nb_jid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
-              <div class="form-group" style="margin-bottom:0;"><label for="biz-subboss-discord">🛡️ ID SUB-JEFE</label><input type="text" id="biz-subboss-discord" name="nb_sid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
+              <div class="form-group" style="margin-bottom:0;"><label for="biz-owner-discord">★ ID DUEÑO</label><input type="text" id="biz-owner-discord" name="nb_oid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
+              <div class="form-group" style="margin-bottom:0;"><label for="biz-jefe-discord">☆ ID JEFE</label><input type="text" id="biz-jefe-discord" name="nb_jid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
+              <div class="form-group" style="margin-bottom:0;"><label for="biz-subboss-discord">◇ ID SUB-JEFE</label><input type="text" id="biz-subboss-discord" name="nb_sid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
             </div>
             <div class="form-hint" style="margin-top:10px;">Los tres tienen todos los permisos dentro de su negocio (excepto renovar o ajustar capital). El bot detecta automáticamente su usuario y les asigna sus roles al entrar.</div>
           </div>
 
           <div class="form-group">
-            <label for="biz-discord-role">🛡️ ROL DEL NEGOCIO (DISCORD)</label>
+            <label for="biz-discord-role">ROL DEL NEGOCIO (DISCORD)</label>
             <div style="display:flex; gap:8px; align-items:center;">
               <select id="biz-discord-role" style="flex:1;">
                 <option value="">— Selecciona un rol libre de Discord —</option>
               </select>
-              <button class="btn btn-sm" type="button" title="Actualizar roles desde Discord" onclick="loadDiscordRoles(true)">🔄</button>
+              <button class="btn btn-sm" type="button" title="Actualizar roles desde Discord" onclick="loadDiscordRoles(true)">↻</button>
             </div>
             <div class="form-hint">Solo aparecen roles debajo del rango del bot que no estén usados por otro negocio.</div>
           </div>
 
           <div id="biz-auto-role-info" class="auto-role-callout hidden">
-            <strong>🤖 Roles automáticos activos:</strong> Dueño y Jefe recibirán el <strong>Rol de Jefe Global + Rol del Negocio</strong>; el Sub-jefe recibirá el <strong>Rol de Sub-jefe Global + Rol del Negocio</strong>. Si alguno aún no entra al Discord, el bot se los pondrá automáticamente cuando entre.
+            <strong>• Roles automáticos activos:</strong> Dueño y Jefe recibirán el <strong>Rol de Jefe Global + Rol del Negocio</strong>; el Sub-jefe recibirá el <strong>Rol de Sub-jefe Global + Rol del Negocio</strong>. Si alguno aún no entra al Discord, el bot se los pondrá automáticamente cuando entre.
           </div>
 
           <div class="form-grid">
-            <div class="form-group"><label for="biz-renewal">📅 FECHA DE RENOVACIÓN</label><input type="date" id="biz-renewal" name="nb_ren_nofill" autocomplete="off" /></div>
-            <div class="form-group"><label for="biz-capital">💵 CAPITAL INICIAL ($)</label><input type="number" id="biz-capital" name="nb_cap_nofill" autocomplete="off" min="0" step="1" placeholder="Ej. 400000" /></div>
+            <div class="form-group"><label for="biz-renewal">FECHA DE RENOVACIÓN</label><input type="date" id="biz-renewal" name="nb_ren_nofill" autocomplete="off" /></div>
+            <div class="form-group"><label for="biz-capital">CAPITAL INICIAL ($)</label><input type="number" id="biz-capital" name="nb_cap_nofill" autocomplete="off" min="0" step="1" placeholder="Ej. 400000" /></div>
           </div>
 
-          <div class="form-group"><label for="biz-encargado">📋 ENCARGADO DE NEGOCIOS (OPCIONAL)</label><select id="biz-encargado"><option value="">— Sin asignar —</option></select></div>
-          <div class="form-group"><label for="biz-notes">📝 NOTAS (OPCIONAL)</label><textarea id="biz-notes" name="nb_notes_nofill" autocomplete="off" rows="2" placeholder="Observaciones internas..."></textarea></div>
+          <div class="form-group"><label for="biz-encargado">ENCARGADO DE NEGOCIOS (OPCIONAL)</label><select id="biz-encargado"><option value="">— Sin asignar —</option></select></div>
+          <div class="form-group"><label for="biz-notes">NOTAS (OPCIONAL)</label><textarea id="biz-notes" name="nb_notes_nofill" autocomplete="off" rows="2" placeholder="Observaciones internas..."></textarea></div>
 
           <div class="toggle-box">
             <div class="toggle-row">
               <div><div style="font-size:0.88rem; font-weight:800;">ACTIVAR PORTAL DEL NEGOCIO</div><div class="form-hint">Habilita el acceso al panel para Dueño, Jefe, Sub-jefe y su equipo.</div></div>
               <label class="switch"><input type="checkbox" id="biz-portal-active" /><span class="slider"></span></label>
             </div>
-            <div id="biz-portal-warn" class="form-hint hidden" style="color:#fcd34d; margin-top:8px;">⚠️ Ingresa al menos una ID de Discord (Dueño, Jefe o Sub-jefe) para activar el portal.</div>
+            <div id="biz-portal-warn" class="form-hint hidden" style="color:#fcd34d; margin-top:8px;">! Ingresa al menos una ID de Discord (Dueño, Jefe o Sub-jefe) para activar el portal.</div>
           </div>
 
           <div style="display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
-            <button class="btn btn-red hidden" type="button" id="btn-modal-delete-biz">🗑️ Eliminar</button>
+            <button class="btn btn-red hidden" type="button" id="btn-modal-delete-biz">✕ Eliminar</button>
             <div style="display:flex; gap:10px; margin-left:auto;">
               <button class="btn" type="button" onclick="closeModal('biz-modal')">Cancelar</button>
               <button class="btn btn-white" type="submit" id="btn-submit-biz">Guardar Negocio</button>
@@ -784,30 +784,30 @@
   <div id="roles-staff-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <div><h3 id="rs-modal-title">👥 Mandos, Equipo y Roles Bot</h3><span class="muted">Edita Dueño, Jefe, Sub-jefe, empleados y sincroniza roles</span></div>
+        <div><h3 id="rs-modal-title">◎ Mandos, Equipo y Roles Bot</h3><span class="muted">Edita Dueño, Jefe, Sub-jefe, empleados y sincroniza roles</span></div>
         <button class="btn btn-sm" type="button" onclick="closeModal('roles-staff-modal')">✕</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="rs-biz-id" />
 
         <div class="form-group">
-          <label for="rs-boss-role">🛡️ Rol del Negocio (Discord)</label>
+          <label for="rs-boss-role">Rol del Negocio (Discord)</label>
           <div style="display:flex; gap:8px; align-items:center;">
             <select id="rs-boss-role" style="flex:1;">
               <option value="">— Selecciona un rol libre de Discord —</option>
             </select>
-            <button class="btn btn-sm" type="button" title="Actualizar roles desde Discord" onclick="loadDiscordRoles(true)">🔄</button>
+            <button class="btn btn-sm" type="button" title="Actualizar roles desde Discord" onclick="loadDiscordRoles(true)">↻</button>
           </div>
         </div>
 
         <div class="form-grid-3">
-          <div class="form-group"><label for="rs-owner-discord">👑 ID Dueño</label><input type="text" id="rs-owner-discord" name="rs_oid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
-          <div class="form-group"><label for="rs-jefe-discord">⭐ ID Jefe</label><input type="text" id="rs-jefe-discord" name="rs_jid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
-          <div class="form-group"><label for="rs-subboss-discord">🛡️ ID Sub-jefe</label><input type="text" id="rs-subboss-discord" name="rs_sid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
+          <div class="form-group"><label for="rs-owner-discord">★ ID Dueño</label><input type="text" id="rs-owner-discord" name="rs_oid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
+          <div class="form-group"><label for="rs-jefe-discord">☆ ID Jefe</label><input type="text" id="rs-jefe-discord" name="rs_jid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
+          <div class="form-group"><label for="rs-subboss-discord">◇ ID Sub-jefe</label><input type="text" id="rs-subboss-discord" name="rs_sid_nofill" autocomplete="off" spellcheck="false" placeholder="ID Discord" /></div>
         </div>
 
         <div style="border-top:1px solid var(--border); padding-top:16px; margin-top:6px;">
-          <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:9px;">👥 Equipo Adicional (IDs de Discord)</label>
+          <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:9px;">◎ Equipo Adicional (IDs de Discord)</label>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <input type="text" id="rs-new-worker-id" name="rs_wid_nofill" autocomplete="off" placeholder="ID Discord" style="flex:1; min-width:165px;" />
             <input type="text" id="rs-new-worker-name" name="rs_wnm_nofill" autocomplete="off" placeholder="Nombre (opcional)" style="flex:1; min-width:130px;" />
@@ -818,8 +818,8 @@
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button id="btn-save-rs" class="btn btn-white" type="button" style="flex:1;">💾 Guardar y Sincronizar Bot</button>
-          <button id="btn-force-sync" class="btn" type="button">🔄 Forzar Roles</button>
+          <button id="btn-save-rs" class="btn btn-white" type="button" style="flex:1;">✓ Guardar y Sincronizar Bot</button>
+          <button id="btn-force-sync" class="btn" type="button">↻ Forzar Roles</button>
         </div>
       </div>
     </div>
@@ -828,7 +828,7 @@
   <!-- MODAL INFORME SEMANAL -->
   <div id="weekly-report-modal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <div class="modal-head"><h3>📋 Registrar Informe Semanal</h3><button class="btn btn-sm" type="button" onclick="closeModal('weekly-report-modal')">✕</button></div>
+      <div class="modal-head"><h3>≡ Registrar Informe Semanal</h3><button class="btn btn-sm" type="button" onclick="closeModal('weekly-report-modal')">✕</button></div>
       <div class="modal-body">
         <form id="report-form" autocomplete="off">
           <div class="form-grid">
@@ -840,7 +840,7 @@
           <div class="form-group"><label for="rep-obs">Observaciones</label><textarea id="rep-obs" name="f_rep_obs" autocomplete="off" rows="3" placeholder="Detalles de la actividad IC/OOC y estado del stock..."></textarea></div>
           <div style="display:flex; justify-content:flex-end; gap:10px;">
             <button type="button" class="btn" onclick="closeModal('weekly-report-modal')">Cancelar</button>
-            <button type="submit" class="btn btn-white">💾 Guardar Informe</button>
+            <button type="submit" class="btn btn-white">✓ Guardar Informe</button>
           </div>
         </form>
       </div>
@@ -850,7 +850,7 @@
   <!-- MODAL COMUNICADO A DISCORD -->
   <div id="broadcast-modal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:540px;">
-      <div class="modal-head"><h3>📢 Enviar Comunicado a Discord</h3><button class="btn btn-sm" type="button" onclick="closeModal('broadcast-modal')">✕</button></div>
+      <div class="modal-head"><h3>◎ Enviar Comunicado a Discord</h3><button class="btn btn-sm" type="button" onclick="closeModal('broadcast-modal')">✕</button></div>
       <div class="modal-body">
         <form id="broadcast-form" autocomplete="off">
           <div class="form-group"><label for="bc-channel">ID DEL CANAL DE DISCORD *</label><input type="text" id="bc-channel" name="f_bc_ch" autocomplete="off" placeholder="ID del canal" required /></div>
@@ -858,7 +858,7 @@
           <div class="form-group"><label for="bc-message">MENSAJE *</label><textarea id="bc-message" name="f_bc_m" autocomplete="off" rows="4" placeholder="Escribe el mensaje que enviará el bot..." required></textarea></div>
           <div style="display:flex; justify-content:flex-end; gap:10px;">
             <button type="button" class="btn" onclick="closeModal('broadcast-modal')">Cancelar</button>
-            <button type="submit" class="btn btn-white">📨 Enviar a Discord</button>
+            <button type="submit" class="btn btn-white">▸ Enviar a Discord</button>
           </div>
         </form>
       </div>
