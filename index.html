@@ -159,46 +159,47 @@
         </div>
       </section>
 
-      <!-- ADMIN: NEGOCIOS -->
+      <!-- ADMIN: NEGOCIOS (TODOS EN UNA SOLA PÁGINA · DISEÑO LIMPIO) -->
       <section id="aview-negocios" class="aview anim-fade hidden">
-        <div class="toolbar">
-          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; flex:1;">
-            <input type="text" id="biz-search" name="q_biz_nofill" autocomplete="off" spellcheck="false" placeholder="🔍 Buscar negocio, dueño, ID Discord o rol..." style="max-width:340px;" />
-            <div class="filter-pills">
-              <button class="filter-pill active" data-bfilter="todos">Todos <span class="fp-num" id="fc-todos">0</span></button>
-              <button class="filter-pill" data-bfilter="Activo">Activos <span class="fp-num" id="fc-act">0</span></button>
-              <button class="filter-pill" data-bfilter="Vence pronto">Pronto <span class="fp-num" id="fc-pro">0</span></button>
-              <button class="filter-pill" data-bfilter="Cortesía">Cortesía <span class="fp-num" id="fc-cor">0</span></button>
-              <button class="filter-pill" data-bfilter="Expirado">Expirados <span class="fp-num" id="fc-exp">0</span></button>
-              <button class="filter-pill" data-bfilter="Disponible">Libres <span class="fp-num" id="fc-dis">0</span></button>
-            </div>
+        <div class="biz-toolbar-card">
+          <div class="biz-search-wrap">
+            <span class="biz-search-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="text" id="biz-search" class="biz-search-input" name="q_biz_nofill" autocomplete="off" spellcheck="false" placeholder="Buscar por negocio o dueño..." />
           </div>
-          <div id="biz-principal-btns" class="action-group hidden">
-            <button class="btn btn-white" type="button" onclick="openBusinessModal()">⊕ Añadir Negocio</button>
+
+          <div class="biz-toolbar-right">
+            <div class="biz-filter-group">
+              <span class="biz-filter-label">FILTRAR:</span>
+              <button class="biz-filter-tab active" type="button" data-bfilter="todos">Todos</button>
+              <button class="biz-filter-tab" type="button" data-bfilter="Activo">Activos</button>
+              <button class="biz-filter-tab" type="button" data-bfilter="Vence pronto">Vence Pronto</button>
+              <button class="biz-filter-tab" type="button" data-bfilter="Cortesía">Cortesía</button>
+              <button class="biz-filter-tab" type="button" data-bfilter="Expirado">Expirados</button>
+              <button class="biz-filter-tab" type="button" data-bfilter="Disponible">Disponibles</button>
+            </div>
+
+            <div id="biz-principal-btns" class="action-group hidden">
+              <button class="btn btn-white btn-sm" type="button" onclick="openBusinessModal()">⊕ Añadir Negocio</button>
+            </div>
           </div>
         </div>
 
         <div class="panel-card">
           <div class="table-wrap">
-            <table>
+            <table class="biz-modern-table">
               <thead>
-                <tr><th>Negocio</th><th>Dueño / Jefe / Sub-jefe</th><th>Renovación</th><th>Estado</th><th>Mensual / Capital</th><th>Rol &amp; Equipo</th><th>Acciones</th></tr>
+                <tr>
+                  <th class="sortable" onclick="toggleBizSort('name')">NEGOCIO / DUEÑO <span class="sort-arrow" id="sort-ind-name">⇅</span></th>
+                  <th class="sortable" onclick="toggleBizSort('renewal_date')">FECHA DE RENOVACIÓN <span class="sort-arrow" id="sort-ind-renewal_date">⇅</span></th>
+                  <th>ESTADO</th>
+                  <th class="sortable" onclick="toggleBizSort('price')">PRECIO (XP) <span class="sort-arrow" id="sort-ind-price">⇅</span></th>
+                  <th style="text-align:right;">ACCIONES</th>
+                </tr>
               </thead>
               <tbody id="admin-biz-tbody"></tbody>
             </table>
-          </div>
-          <div class="pagination-bar">
-            <span id="biz-page-info">Mostrando 0 de 0 negocios</span>
-            <div style="display:flex; align-items:center; gap:10px;">
-              <select id="biz-page-size" style="width:auto; padding:7px 10px; font-size:0.84rem;">
-                <option value="12" selected>12 por página</option>
-                <option value="25">25 por página</option>
-                <option value="100">Ver todos</option>
-              </select>
-              <button class="btn btn-sm" type="button" id="biz-prev">‹ Anterior</button>
-              <strong id="biz-page-num">1 / 1</strong>
-              <button class="btn btn-sm" type="button" id="biz-next">Siguiente ›</button>
-            </div>
           </div>
         </div>
       </section>
@@ -473,7 +474,6 @@
           </div>
         </div>
 
-        <!-- EXCLUSIVO ENCARGADO PRINCIPAL / PROPIETARIO -->
         <div id="bp-renew-card" class="biz-bar-card hidden" style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:13px;">
             <span style="color:#34d399; font-size:1.25rem;">🔄</span>
@@ -527,7 +527,6 @@
             <div class="panel-body">
               <div id="calc-cart-list" style="display:flex; flex-direction:column; gap:9px; margin-bottom:16px;"></div>
 
-              <!-- DESCUENTO PERSONALIZADO -->
               <div class="discount-box">
                 <label style="font-size:0.74rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);">🏷️ DESCUENTO PERSONALIZADO (OPCIONAL)</label>
                 <div class="discount-row">

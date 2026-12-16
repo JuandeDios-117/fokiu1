@@ -24,8 +24,7 @@ let eventsChannelId = '';
 let usersList = [];
 let auditList = [];
 let bizFilter = 'todos';
-let bizPage = 1;
-let bizPageSize = 12;
+let bizSort = { field: 'name', dir: 'asc' };
 let eventFilter = 'todos';
 let modalWorkers = [];
 let assignPage = 1;
@@ -112,12 +111,35 @@ function fmtDateTime(dt) {
   return isNaN(d.getTime()) ? dt : d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-function statusPill(s) {
-  if (s === 'Activo') return '<span class="pill pill-green">ACTIVO</span>';
-  if (s === 'Vence pronto') return '<span class="pill pill-yellow">VENCE PRONTO</span>';
-  if (s === 'Cortesía') return '<span class="pill pill-orange">CORTESÍA (3D)</span>';
-  if (s === 'Expirado') return '<span class="pill pill-red">EXPIRADO</span>';
-  return '<span class="pill pill-blue">DISPONIBLE</span>';
+function statusBadgeModern(s) {
+  if (s === 'Activo') {
+    return `<span class="status-badge activo">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+      ACTIVO
+    </span>`;
+  }
+  if (s === 'Vence pronto') {
+    return `<span class="status-badge pronto">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      VENCE PRONTO
+    </span>`;
+  }
+  if (s === 'Cortesía') {
+    return `<span class="status-badge cortesia">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      CORTESÍA (3D)
+    </span>`;
+  }
+  if (s === 'Expirado') {
+    return `<span class="status-badge expirado">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      EXPIRADO
+    </span>`;
+  }
+  return `<span class="status-badge disponible">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    DISPONIBLE
+  </span>`;
 }
 
 function applyStatusBadge(el, s) {
@@ -297,7 +319,7 @@ window.openSelector = async () => {
 };
 
 // ========================
-// ROLES DE DISCORD (OCULTA LOS YA OCUPADOS POR OTROS NEGOCIOS)
+// ROLES DE DISCORD
 // ========================
 
 window.loadDiscordRoles = async (notify = false) => {
@@ -538,20 +560,11 @@ function renderAdminDashboard() {
   const cortesia = businesses.filter((b) => b.status === 'Cortesía');
   const prontoYCortesia = [...cortesia, ...prontoOnly];
   const exp = businesses.filter((b) => b.status === 'Expirado');
-  const act = businesses.filter((b) => b.status === 'Activo');
 
   document.getElementById('kpi-total').textContent = businesses.length;
   document.getElementById('kpi-disp').textContent = disp.length;
   document.getElementById('kpi-pronto').textContent = prontoYCortesia.length;
   document.getElementById('kpi-exp').textContent = exp.length;
-
-  document.getElementById('fc-todos').textContent = businesses.length;
-  document.getElementById('fc-act').textContent = act.length;
-  document.getElementById('fc-pro').textContent = prontoOnly.length;
-  const fcCor = document.getElementById('fc-cor');
-  if (fcCor) fcCor.textContent = cortesia.length;
-  document.getElementById('fc-exp').textContent = exp.length;
-  document.getElementById('fc-dis').textContent = disp.length;
 
   document.getElementById('col-count-disp').textContent = disp.length;
   document.getElementById('col-count-pronto').textContent = prontoYCortesia.length;
@@ -589,8 +602,34 @@ function renderAdminDashboard() {
     </div>`).join('') : '<div class="muted text-center" style="padding:28px;">Sin negocios expirados.</div>';
 }
 
+// ========================
+// TABLA MODERNA DE NEGOCIOS (TODOS EN UNA SOLA PÁGINA + ORDENAMIENTO)
+// ========================
+
+window.toggleBizSort = (field) => {
+  if (bizSort.field === field) {
+    bizSort.dir = bizSort.dir === 'asc' ? 'desc' : 'asc';
+  } else {
+    bizSort.field = field;
+    bizSort.dir = 'asc';
+  }
+  updateBizSortIndicators();
+  renderAdminBusinessesTable();
+};
+
+function updateBizSortIndicators() {
+  ['name', 'renewal_date', 'price'].forEach((f) => {
+    const el = document.getElementById(`sort-ind-${f}`);
+    if (!el) return;
+    if (bizSort.field === f) el.textContent = bizSort.dir === 'asc' ? '↑' : '↓';
+    else el.textContent = '⇅';
+  });
+}
+
 function renderAdminBusinessesTable() {
+  updateBizSortIndicators();
   const q = (document.getElementById('biz-search').value || '').trim().toLowerCase();
+
   const filtered = businesses.filter((b) => {
     if (bizFilter !== 'todos' && b.status !== bizFilter) return false;
     if (q) {
@@ -601,66 +640,93 @@ function renderAdminBusinessesTable() {
     return true;
   });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / bizPageSize));
-  if (bizPage > totalPages) bizPage = totalPages;
-  const start = (bizPage - 1) * bizPageSize;
-  const pageItems = filtered.slice(start, start + bizPageSize);
-
-  document.getElementById('biz-page-info').textContent = filtered.length ? `Mostrando ${start + 1}–${Math.min(start + bizPageSize, filtered.length)} de ${filtered.length} negocios` : 'Mostrando 0 de 0 negocios';
-  document.getElementById('biz-page-num').textContent = `${bizPage} / ${totalPages}`;
+  // Ordenar según columna seleccionada (sin paginación: todos en una sola página)
+  const dir = bizSort.dir === 'asc' ? 1 : -1;
+  filtered.sort((a, b) => {
+    if (bizSort.field === 'price') {
+      return (Number(a.price || 0) - Number(b.price || 0)) * dir;
+    }
+    if (bizSort.field === 'renewal_date') {
+      const da = a.renewal_date || '';
+      const db = b.renewal_date || '';
+      if (!da && !db) return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+      if (!da) return 1;
+      if (!db) return -1;
+      return da.localeCompare(db) * dir;
+    }
+    return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) * dir;
+  });
 
   const prin = isPrincipal();
   const tbody = document.getElementById('admin-biz-tbody');
-  if (!pageItems.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">No hay negocios que coincidan.</td></tr>'; return; }
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No hay negocios que coincidan.</td></tr>';
+    return;
+  }
 
-  tbody.innerHTML = pageItems.map((b) => {
-    const subCount = (b.workers || []).filter((w) => w.role === 'Sub-jefe').length + (b.subboss_discord_id ? 1 : 0);
-    const empCount = (b.workers || []).filter((w) => w.role !== 'Sub-jefe').length;
+  const iconCal = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`;
+  const iconOpen = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`;
+  const iconTeam = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+  const iconLock = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+  const iconRenew = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`;
+  const iconEdit = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>`;
+  const iconTrash = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`;
 
-    const lines = [];
-    if (b.owner_name) lines.push(`<strong>${escapeHtml(b.owner_name)}</strong>`);
-    if (b.owner_discord_id) lines.push(`<div style="margin-top:3px;"><span class="muted" style="font-size:0.76rem;">👑 Dueño:</span> <span class="discord-copy" onclick="copyText('${escapeHtml(b.owner_discord_id)}')">${escapeHtml(b.owner_discord_id)}</span></div>`);
-    if (b.jefe_discord_id) lines.push(`<div style="margin-top:3px;"><span class="muted" style="font-size:0.76rem;">⭐ Jefe:</span> <span class="discord-copy" onclick="copyText('${escapeHtml(b.jefe_discord_id)}')">${escapeHtml(b.jefe_discord_id)}</span></div>`);
-    if (b.subboss_discord_id) lines.push(`<div style="margin-top:3px;"><span class="muted" style="font-size:0.76rem;">🛡️ Sub-jefe:</span> <span class="discord-copy" onclick="copyText('${escapeHtml(b.subboss_discord_id)}')">${escapeHtml(b.subboss_discord_id)}</span></div>`);
+  tbody.innerHTML = filtered.map((b) => {
+    const primaryId = b.owner_discord_id || b.jefe_discord_id || b.subboss_discord_id || '';
+    const hasOwner = b.status !== 'Disponible' && Boolean(b.owner_name || primaryId);
+    const displayOwner = b.owner_name || (b.jefe_discord_id ? 'Jefe' : b.subboss_discord_id ? 'Sub-jefe' : 'Asignado');
+    const initial = (displayOwner.trim()[0] || 'D').toUpperCase();
 
-    let subDateHtml = '';
-    if (b.days_left !== null && b.status !== 'Disponible') {
-      if (b.status === 'Cortesía') {
-        subDateHtml = `<div style="color:#fdba74; font-size:0.78rem; font-weight:700;">🛡️ ${escapeHtml(formatGraceText(b))} (hasta ${fmtDate(b.grace_deadline)})</div>`;
-      } else if (b.days_left >= 0) {
-        subDateHtml = `<div class="muted" style="font-size:0.8rem;">${b.days_left} días</div>`;
-      } else {
-        subDateHtml = `<div class="muted" style="font-size:0.8rem;">Venció hace ${Math.abs(b.days_left)}d</div>`;
-      }
+    const ownerHtml = hasOwner
+      ? `<div class="biz-owner-line">
+          <span class="biz-owner-avatar">${escapeHtml(initial)}</span>
+          <span class="biz-owner-name">${escapeHtml(displayOwner)}</span>
+          ${primaryId ? `<span class="biz-owner-id" title="Clic para copiar ID" onclick="copyText('${escapeHtml(primaryId)}')">@${escapeHtml(primaryId)}</span>` : ''}
+        </div>`
+      : `<div class="biz-no-owner">Sin dueño</div>`;
+
+    const hasDate = Boolean(b.renewal_date) && b.status !== 'Disponible';
+    const dateHtml = `
+      <div class="biz-date-cell ${hasDate ? '' : 'sin-fecha'}">
+        <span class="biz-date-icon">${iconCal}</span>
+        <span>${hasDate ? fmtDate(b.renewal_date) : 'Sin fecha'}</span>
+      </div>
+      ${b.status === 'Cortesía' ? `<div class="biz-grace-sub">🛡️ ${escapeHtml(formatGraceText(b))} (hasta ${fmtDate(b.grace_deadline)})</div>` : ''}
+    `;
+
+    let actionsHtml = '';
+    if (prin) {
+      actionsHtml = `<div class="biz-actions-row">
+        <button class="icon-act-btn panel" type="button" title="Abrir panel del negocio" onclick="enterBusinessPortal(${b.id})">${iconOpen}</button>
+        <button class="icon-act-btn" type="button" title="Mandos, equipo y roles Discord" onclick="openRolesStaffModal(${b.id})">${iconTeam}</button>
+        ${b.status !== 'Disponible' ? `<button class="icon-act-btn warn" type="button" title="Liberar negocio" onclick="liberateBusiness(${b.id})">${iconLock}</button>` : ''}
+        ${b.status !== 'Disponible' ? `<button class="icon-act-btn renew" type="button" title="Renovar +30 días" onclick="renewBusiness(${b.id}, 30)">${iconRenew}</button>` : ''}
+        <button class="icon-act-btn" type="button" title="Editar negocio" onclick="openBusinessModal(${b.id})">${iconEdit}</button>
+        <button class="icon-act-btn danger" type="button" title="Eliminar negocio" onclick="deleteBusiness(${b.id})">${iconTrash}</button>
+      </div>`;
+    } else if (currentUser.role === 'encargado') {
+      actionsHtml = `<button class="btn btn-white btn-sm" type="button" onclick="openWeeklyReportModal(${b.id})">📝 Informe</button>`;
+    } else {
+      actionsHtml = '<span class="muted">Solo lectura</span>';
     }
 
-    const actions = prin ? `<div class="action-group">
-      <button class="btn btn-purple btn-sm" title="Abrir panel" onclick="enterBusinessPortal(${b.id})">🏢 Panel</button>
-      ${b.status !== 'Disponible' ? `<button class="btn btn-green btn-sm" title="Renovar +30d" onclick="renewBusiness(${b.id}, 30)">🔄</button>` : ''}
-      ${b.status !== 'Disponible' ? `<button class="btn btn-yellow btn-sm" title="Liberar" onclick="liberateBusiness(${b.id})">🔓</button>` : ''}
-      <button class="btn btn-blue btn-sm" title="Mandos y Equipo" onclick="openRolesStaffModal(${b.id})">👥</button>
-      <button class="btn btn-sm" title="Editar" onclick="openBusinessModal(${b.id})">✏️</button>
-      <button class="btn btn-red btn-sm" title="Eliminar" onclick="deleteBusiness(${b.id})">🗑️</button>
-    </div>` : currentUser.role === 'encargado' ? `<button class="btn btn-white btn-sm" onclick="openWeeklyReportModal(${b.id})">📝 Informe</button>` : '<span class="muted">Solo lectura</span>';
-
     return `<tr>
-      <td><strong style="font-size:1rem; color:#fff;">${escapeHtml(b.name)}</strong>${b.encargado_name ? `<div class="muted" style="font-size:0.8rem;">Encargado: ${escapeHtml(b.encargado_name)}</div>` : ''}</td>
-      <td>${lines.length ? lines.join('') : '<span class="muted">Sin asignar</span>'}</td>
-      <td style="white-space:nowrap;"><strong>${fmtDate(b.renewal_date)}</strong>${subDateHtml}</td>
-      <td>${statusPill(b.status)}</td>
-      <td style="white-space:nowrap;"><div class="xp-price">${fmtXP(b.price)}</div><div style="color:#34d399; font-size:0.84rem; font-weight:600;">${fmtMoney(b.capital)}</div></td>
-      <td><div style="font-size:0.82rem; line-height:1.5;"><div>${b.discord_role_id ? `<span class="discord-copy" onclick="copyText('${escapeHtml(b.discord_role_id)}')">${escapeHtml(getDiscordRoleLabel(b.discord_role_id))}</span>` : '<span class="muted">Sin rol</span>'}</div><div class="muted" style="font-size:0.8rem; margin-top:3px;">🛡️ ${subCount} sub-jefe(s) · 👤 ${empCount} emp.</div></div></td>
-      <td>${actions}</td>
+      <td>
+        <div class="biz-name-title">${escapeHtml(b.name)}</div>
+        ${ownerHtml}
+      </td>
+      <td style="white-space:nowrap;">${dateHtml}</td>
+      <td>${statusBadgeModern(b.status)}</td>
+      <td class="biz-xp-cell">${Number(b.price || 0)}<span>XP</span></td>
+      <td style="text-align:right;">${actionsHtml}</td>
     </tr>`;
   }).join('');
 }
 
-document.getElementById('biz-search').addEventListener('input', () => { bizPage = 1; renderAdminBusinessesTable(); });
-document.getElementById('biz-page-size').addEventListener('change', (e) => { bizPageSize = Number(e.target.value) || 12; bizPage = 1; renderAdminBusinessesTable(); });
-document.getElementById('biz-prev').addEventListener('click', () => { if (bizPage > 1) { bizPage--; renderAdminBusinessesTable(); } });
-document.getElementById('biz-next').addEventListener('click', () => { bizPage++; renderAdminBusinessesTable(); });
+document.getElementById('biz-search').addEventListener('input', () => renderAdminBusinessesTable());
 document.querySelectorAll('[data-bfilter]').forEach((btn) => btn.addEventListener('click', () => {
-  bizFilter = btn.dataset.bfilter; bizPage = 1;
+  bizFilter = btn.dataset.bfilter;
   document.querySelectorAll('[data-bfilter]').forEach((b) => b.classList.toggle('active', b === btn));
   renderAdminBusinessesTable();
 }));
@@ -1100,7 +1166,7 @@ window.deleteReportBatch = async (idsCsv) => {
 };
 
 // ========================
-// ADMIN: EVENTOS (SOLO ENCARGADOS PRINCIPALES)
+// ADMIN: EVENTOS
 // ========================
 
 async function loadEventsChannel() {
@@ -1733,7 +1799,7 @@ document.getElementById('bp-event-form').addEventListener('submit', async (e) =>
   } catch (err) { showToast(err.message); }
 });
 
-// AJUSTES CALCULADORA (SOLO ENCARGADO PRINCIPAL / PROPIETARIO PUEDE EDITAR)
+// AJUSTES CALCULADORA
 function renderBusinessSettingsItems() {
   const canEditItems = Boolean(bpOverview?.access?.isPrincipalAdmin && isPrincipal());
   document.getElementById('bp-items-count').textContent = bpItems.length;
