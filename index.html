@@ -308,6 +308,23 @@
 
       <!-- ADMIN: COMUNICADOS & LOGS -->
       <section id="aview-comunicados" class="aview anim-fade hidden">
+        <!-- CANAL DE TICKETS PARA RENOVACIONES -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="comm-head-left">
+              <div class="comm-icon">◈</div>
+              <div>
+                <strong style="font-size:1rem; letter-spacing:0.04em;">CANAL DE TICKETS DE RENOVACIÓN</strong>
+                <div class="muted" style="font-size:0.84rem;">ID del canal donde los dueños abrirán ticket para renovar su negocio. Se mencionará en todos los avisos de renovación.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="renewal-ticket-channel-input" name="f_rtick_ch_nofill" autocomplete="off" placeholder="ID del canal de tickets" style="width:240px;" />
+              <button class="btn btn-white btn-sm" type="button" id="btn-save-renewal-ticket-channel">✓ Guardar Canal</button>
+            </div>
+          </div>
+        </div>
+
         <div class="panel-card">
           <div class="panel-head">
             <div class="comm-head-left">
@@ -737,15 +754,22 @@
             <div class="form-hint" style="margin-top:10px;">Los tres tienen todos los permisos dentro de su negocio (excepto renovar o ajustar capital). El bot detecta automáticamente su usuario y les asigna sus roles al entrar.</div>
           </div>
 
-          <div class="form-group">
-            <label for="biz-discord-role">ROL DEL NEGOCIO (DISCORD)</label>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <select id="biz-discord-role" style="flex:1;">
-                <option value="">— Selecciona un rol libre de Discord —</option>
-              </select>
-              <button class="btn btn-sm" type="button" title="Actualizar roles desde Discord" onclick="loadDiscordRoles(true)">↻</button>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="biz-discord-role">ROL DEL NEGOCIO (DISCORD)</label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <select id="biz-discord-role" style="flex:1;">
+                  <option value="">— Selecciona un rol libre de Discord —</option>
+                </select>
+                <button class="btn btn-sm" type="button" title="Actualizar roles desde Discord" onclick="loadDiscordRoles(true)">↻</button>
+              </div>
+              <div class="form-hint">Solo aparecen roles debajo del rango del bot que no estén usados por otro negocio.</div>
             </div>
-            <div class="form-hint">Solo aparecen roles debajo del rango del bot que no estén usados por otro negocio.</div>
+            <div class="form-group">
+              <label for="biz-renewal-channel">ID CANAL AVISOS DE RENOVACIÓN</label>
+              <input type="text" id="biz-renewal-channel" name="nb_rch_nofill" autocomplete="off" spellcheck="false" placeholder="Ej. 1485396051861962812" />
+              <div class="form-hint">Canal del negocio donde el bot mandará los avisos de vencimiento, cortesía y renovación.</div>
+            </div>
           </div>
 
           <div id="biz-auto-role-info" class="auto-role-callout hidden">

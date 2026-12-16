@@ -154,6 +154,8 @@ async function ensureSchema() {
   await db.execute({ sql: "INSERT OR IGNORE INTO app_settings (key, value) VALUES ('log_channels', ?)", args: [defaultLogs] });
   await db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('expired_logged', '[]')");
   await db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('events_channel', '{\"channel_id\":\"\"}')");
+  await db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('renewal_ticket_channel', '{\"channel_id\":\"\"}')");
+  await db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('renewal_notices_sent', '[]')");
 
   const alterColumns = [
     'ALTER TABLE businesses ADD COLUMN capital REAL NOT NULL DEFAULT 0',
@@ -162,6 +164,7 @@ async function ensureSchema() {
     "ALTER TABLE businesses ADD COLUMN sub_bosses_json TEXT NOT NULL DEFAULT '[]'",
     "ALTER TABLE businesses ADD COLUMN jefe_discord_id TEXT DEFAULT ''",
     "ALTER TABLE businesses ADD COLUMN subboss_discord_id TEXT DEFAULT ''",
+    "ALTER TABLE businesses ADD COLUMN renewal_channel_id TEXT DEFAULT ''",
     "ALTER TABLE business_events ADD COLUMN image_url TEXT DEFAULT ''",
     "ALTER TABLE business_events ADD COLUMN discord_message_id TEXT DEFAULT ''",
     'ALTER TABLE business_sales ADD COLUMN subtotal_sale REAL NOT NULL DEFAULT 0',
@@ -329,6 +332,7 @@ function formatBusiness(row, teamRows = null) {
     jefe_discord_id: String(row.jefe_discord_id || '').replace(/\D/g, ''),
     subboss_discord_id: String(row.subboss_discord_id || '').replace(/\D/g, ''),
     renewal_date: row.renewal_date || '',
+    renewal_channel_id: String(row.renewal_channel_id || '').replace(/\D/g, ''),
     manual_available: Number(row.manual_available || 0),
     portal_active: row.portal_active === undefined || row.portal_active === null ? 1 : Number(row.portal_active),
     discord_role_id: bizRoleId,
@@ -389,7 +393,7 @@ async function fetchBusinessById(id) {
 }
 
 // ========================
-// BOT DE DISCORD (ROLES + AUTO-DETECCIÓN + LOGS + EVENTOS)
+// BOT DE DISCORD (ROLES + AVISOS DE RENOVACIÓN POR CANAL + LOGS + EVENTOS)
 // ========================
 
 function isBotConfigured() {
@@ -429,6 +433,157 @@ async function resolveDiscordDisplayName(discordId) {
     }
   } catch {}
   return '';
+}
+
+// ========================
+// AVISOS DE RENOVACIÓN AL CANAL DE CADA NEGOCIO (CON TICKET)
+// ========================
+
+function getBusinessPrimaryMention(biz) {
+  const id = String(biz.owner_discord_id || biz.jefe_discord_id || biz.subboss_discord_id || '').replace(/\D/g, '');
+  if (id) return { mention: `<@${id}>`, userIds: [id] };
+  return { mention: `**${biz.owner_name || 'Propietario'}**`, userIds: [] };
+}
+
+function buildHowToRenewText(biz, ticketChannelId) {
+  const cleanTicket = String(ticketChannelId || '').replace(/\D/g, '');
+  const channelText = cleanTicket ? `<#${cleanTicket}>` : 'el canal de tickets de renovación';
+  return `Para renovar tu negocio, compra la **Renovación de Negocio** en el **F4 → apartado Negocios**, pagando exactamente \`${Number(biz.price || 0)} XP\` y poniendo en el nombre **exactamente** \`${biz.name}\`.\nDespués dirígete a ${channelText} y **abre un ticket de renovación** adjuntando tu comprobante para validar tu pago.`;
+}
+
+async function sendBusinessRenewalNotice(biz, mode = 'auto') {
+  if (!DISCORD_BOT_TOKEN) return { ok: false, error: 'Falta configurar DISCORD_BOT_TOKEN en Render.' };
+  const channelId = String(biz?.renewal_channel_id || '').replace(/\D/g, '');
+  if (!channelId) return { ok: false, error: 'Este negocio no tiene ID de canal de avisos configurado.' };
+
+  const ticketSetting = await getSetting('renewal_ticket_channel', { channel_id: '' });
+  const ticketChannelId = String(ticketSetting.channel_id || '').replace(/\D/g, '');
+
+  const { mention, userIds } = getBusinessPrimaryMention(biz);
+  const ownerLabel = biz.owner_name || 'Sin nombre';
+  const priceLabel = `${Number(biz.price || 0)} XP`;
+  const renewalLabel = biz.renewal_date || 'Sin fecha';
+  const daysLeft = biz.days_left;
+
+  let title = '';
+  let description = '';
+  let color = 0xf59e0b;
+  let includeInstructions = true;
+  let dateFieldLabel = '📅 Vencimiento';
+
+  if (mode === 'renewed') {
+    title = '✅ Negocio Renovado';
+    description = `Atención ${mention}, tu negocio ha sido renovado.`;
+    color = 0x22c55e;
+    includeInstructions = false;
+    dateFieldLabel = '📅 Nueva fecha';
+  } else if (daysLeft === 0) {
+    title = `🚨 Vence HOY — ${biz.name}`;
+    description = `Atención ${mention}, hoy es el **último día** para renovar **${biz.name}**. Entra en período de cortesía si no se renueva.`;
+    color = 0xf97316;
+  } else if (daysLeft !== null && daysLeft < 0 && daysLeft >= -GRACE_PERIOD_DAYS) {
+    const daysInGrace = Math.abs(daysLeft);
+    title = `⏳ Período de Cortesía — ${biz.name}`;
+    description = `Atención ${mention}, el negocio **${biz.name}** lleva **${daysInGrace} ${daysInGrace === 1 ? 'día' : 'días'}** en cortesía (máximo ${GRACE_PERIOD_DAYS} días). Renueva urgentemente antes del **${biz.grace_deadline}**.`;
+    color = 0xf59e0b;
+  } else if (daysLeft !== null && daysLeft < -GRACE_PERIOD_DAYS) {
+    title = `❌ Negocio Expirado — ${biz.name}`;
+    description = `Atención ${mention}, el período de cortesía de **${biz.name}** ha terminado. Abre ticket urgentemente para evitar la liberación del negocio.`;
+    color = 0xef4444;
+  } else {
+    const dNum = daysLeft === null ? 0 : Math.max(1, daysLeft);
+    title = `⚠️ Renovación Próxima — ${biz.name}`;
+    description = `Atención ${mention}, tu negocio **${biz.name}** vence en **${dNum} ${dNum === 1 ? 'día' : 'días'}**. Renueva a tiempo.`;
+    color = 0xf59e0b;
+  }
+
+  const fields = [
+    { name: '📋 Negocio', value: biz.name, inline: true },
+    { name: '👤 Propietario', value: ownerLabel, inline: true },
+    { name: dateFieldLabel, value: renewalLabel, inline: true },
+    { name: '💰 Precio', value: priceLabel, inline: false }
+  ];
+
+  if (includeInstructions) {
+    fields.push({
+      name: '🎫 Cómo renovar (abriendo ticket)',
+      value: buildHowToRenewText(biz, ticketChannelId),
+      inline: false
+    });
+  }
+
+  const embed = {
+    title,
+    description,
+    color,
+    fields,
+    footer: { text: 'Origen RP · Control de Renovaciones' },
+    timestamp: new Date().toISOString()
+  };
+
+  const postRes = await discordApi(`/channels/${channelId}/messages`, 'POST', {
+    embeds: [embed],
+    allowed_mentions: { users: userIds }
+  });
+
+  if (!postRes.ok) {
+    return {
+      ok: false,
+      error: `Discord rechazó el aviso (${postRes.status}): ${postRes.data?.message || 'Revisa permisos del bot en ese canal'}`
+    };
+  }
+
+  return { ok: true, messageId: postRes.data?.id || '' };
+}
+
+let isRenewalNoticeCheckRunning = false;
+async function checkAndSendRenewalNotices() {
+  if (!DISCORD_BOT_TOKEN || isRenewalNoticeCheckRunning) return;
+  isRenewalNoticeCheckRunning = true;
+
+  try {
+    const sentArr = await getSetting('renewal_notices_sent', []);
+    const sentSet = new Set(Array.isArray(sentArr) ? sentArr : []);
+    const res = await db.execute("SELECT * FROM businesses WHERE manual_available = 0 AND renewal_channel_id != '' AND renewal_date != ''");
+    let changed = false;
+
+    for (const row of res.rows || []) {
+      const biz = formatBusiness(row, []);
+      if (biz.status === 'Disponible' || !biz.renewal_channel_id || biz.days_left === null) continue;
+
+      let milestone = '';
+      if (biz.days_left === 3) milestone = '3d';
+      else if (biz.days_left === 1) milestone = '1d';
+      else if (biz.days_left === 0) milestone = 'hoy';
+      else if (biz.days_left === -1) milestone = 'cortesia_1';
+      else if (biz.days_left === -2) milestone = 'cortesia_2';
+      else if (biz.days_left === -3) milestone = 'cortesia_3';
+      else if (biz.days_left === -4) milestone = 'expirado';
+
+      if (!milestone) continue;
+
+      const key = `${biz.id}:${biz.renewal_date}:${milestone}`;
+      if (sentSet.has(key)) continue;
+
+      const sendRes = await sendBusinessRenewalNotice(biz, 'auto');
+      if (sendRes.ok) {
+        sentSet.add(key);
+        changed = true;
+        console.log(`📢 Aviso de renovación (${milestone}) enviado a ${biz.name} (canal ${biz.renewal_channel_id}).`);
+      } else {
+        console.error(`Aviso renovación falló para ${biz.name}:`, sendRes.error);
+      }
+      await sleep(350);
+    }
+
+    if (changed) {
+      await setSetting('renewal_notices_sent', Array.from(sentSet).slice(-1000));
+    }
+  } catch (err) {
+    console.error('Aviso checkAndSendRenewalNotices:', err.message);
+  } finally {
+    isRenewalNoticeCheckRunning = false;
+  }
 }
 
 async function publishEventToDiscord(ev, channelId) {
@@ -736,6 +891,7 @@ function buildEditChangesLines(oldBiz, newBiz) {
   pushDiff('Nombre', oldBiz.name, newBiz.name);
   pushDiff('Dueño', oldBiz.owner_name || '', newBiz.owner_name || '');
   pushDiff('Renovación', oldBiz.renewal_date || '', newBiz.renewal_date || '');
+  pushDiff('Canal Avisos', oldBiz.renewal_channel_id || '', newBiz.renewal_channel_id || '');
   if (Number(oldBiz.price || 0) !== Number(newBiz.price || 0)) {
     pushDiff('Precio', `${Number(oldBiz.price || 0)} XP`, `${Number(newBiz.price || 0)} XP`);
   }
@@ -1283,8 +1439,30 @@ app.get('/api/discord/roles', requireAuth, requirePrincipal, async (req, res) =>
 });
 
 // ========================
-// COMUNICADOS, DIFUSIÓN, CANAL DE EVENTOS Y LOGS
+// COMUNICADOS, CANAL DE TICKETS DE RENOVACIÓN, EVENTOS Y LOGS
 // ========================
+
+app.get('/api/settings/renewal-ticket-channel', requireAuth, requirePrincipal, async (req, res) => {
+  try {
+    const saved = await getSetting('renewal_ticket_channel', { channel_id: '' });
+    res.json({ channel_id: String(saved.channel_id || '').replace(/\D/g, '') });
+  } catch {
+    res.json({ channel_id: '' });
+  }
+});
+
+app.put('/api/settings/renewal-ticket-channel', requireAuth, requirePrincipal, async (req, res) => {
+  try {
+    const channel_id = String(req.body.channel_id || '').replace(/\D/g, '');
+    await setSetting('renewal_ticket_channel', { channel_id });
+    res.json({
+      channel_id,
+      message: channel_id ? `Canal de tickets de renovación guardado (${channel_id}).` : 'Canal de tickets de renovación limpiado.'
+    });
+  } catch {
+    res.status(500).json({ error: 'No se pudo guardar el canal de tickets de renovación.' });
+  }
+});
 
 app.get('/api/settings/banner', async (req, res) => {
   try {
@@ -1483,6 +1661,7 @@ app.post('/api/businesses', requireAuth, requirePrincipal, async (req, res) => {
     const jefe_discord_id = String(req.body.jefe_discord_id || '').replace(/\D/g, '');
     const subboss_discord_id = String(req.body.subboss_discord_id || '').replace(/\D/g, '');
     const discord_role_id = String(req.body.discord_role_id || req.body.boss_role_id || '').replace(/\D/g, '');
+    const renewal_channel_id = String(req.body.renewal_channel_id || '').replace(/\D/g, '');
 
     let owner_name = (req.body.owner_name || '').trim();
     if (!owner_name && (owner_discord_id || jefe_discord_id || subboss_discord_id)) {
@@ -1507,16 +1686,16 @@ app.post('/api/businesses', requireAuth, requirePrincipal, async (req, res) => {
     const ins = await db.execute({
       sql: `INSERT INTO businesses
             (name, price, capital, owner_name, owner_discord_id, jefe_discord_id, subboss_discord_id,
-             renewal_date, manual_available, portal_active, discord_role_id, boss_role_id,
+             renewal_date, renewal_channel_id, manual_available, portal_active, discord_role_id, boss_role_id,
              encargado_user_id, workers_json, sub_bosses_json, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', ?)`,
       args: [
         name, price, capital,
         manual_available ? '' : owner_name,
         manual_available ? '' : owner_discord_id,
         manual_available ? '' : jefe_discord_id,
         manual_available ? '' : subboss_discord_id,
-        renewal_date, manual_available, portal_active,
+        renewal_date, renewal_channel_id, manual_available, portal_active,
         discord_role_id, discord_role_id, encargado_user_id, notes
       ]
     });
@@ -1574,6 +1753,8 @@ app.put('/api/businesses/:id', requireAuth, requirePrincipal, async (req, res) =
     const subboss_discord_id = req.body.subboss_discord_id !== undefined ? String(req.body.subboss_discord_id || '').replace(/\D/g, '') : oldBiz.subboss_discord_id;
     const discord_role_id = req.body.discord_role_id !== undefined || req.body.boss_role_id !== undefined
       ? String(req.body.discord_role_id ?? req.body.boss_role_id ?? '').replace(/\D/g, '') : oldBiz.discord_role_id;
+    const renewal_channel_id = req.body.renewal_channel_id !== undefined
+      ? String(req.body.renewal_channel_id || '').replace(/\D/g, '') : oldBiz.renewal_channel_id;
 
     let owner_name = req.body.owner_name !== undefined ? String(req.body.owner_name || '').trim() : oldBiz.owner_name;
     if (!owner_name && (owner_discord_id || jefe_discord_id || subboss_discord_id)) {
@@ -1599,7 +1780,7 @@ app.put('/api/businesses/:id', requireAuth, requirePrincipal, async (req, res) =
     await db.execute({
       sql: `UPDATE businesses SET
             name = ?, price = ?, capital = ?, owner_name = ?, owner_discord_id = ?, jefe_discord_id = ?,
-            subboss_discord_id = ?, renewal_date = ?, manual_available = ?, portal_active = ?,
+            subboss_discord_id = ?, renewal_date = ?, renewal_channel_id = ?, manual_available = ?, portal_active = ?,
             discord_role_id = ?, boss_role_id = ?, encargado_user_id = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ?`,
       args: [
@@ -1608,7 +1789,7 @@ app.put('/api/businesses/:id', requireAuth, requirePrincipal, async (req, res) =
         manual_available ? '' : owner_discord_id,
         manual_available ? '' : jefe_discord_id,
         manual_available ? '' : subboss_discord_id,
-        renewal_date, manual_available, portal_active,
+        renewal_date, renewal_channel_id, manual_available, portal_active,
         discord_role_id, discord_role_id, encargado_user_id, notes, id
       ]
     });
@@ -1652,6 +1833,32 @@ app.put('/api/businesses/:id', requireAuth, requirePrincipal, async (req, res) =
   }
 });
 
+// ENVÍO MANUAL DE AVISO DE RENOVACIÓN AL CANAL DEL NEGOCIO
+app.post('/api/businesses/:id/send-renewal-notice', requireAuth, requirePrincipal, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const biz = await fetchBusinessById(id);
+    if (!biz) return res.status(404).json({ error: 'Negocio no encontrado.' });
+    if (biz.status === 'Disponible') return res.status(400).json({ error: 'Este negocio está disponible (sin dueño).' });
+    if (!biz.renewal_channel_id) return res.status(400).json({ error: 'Configura primero el ID del canal de avisos en este negocio.' });
+
+    const sendRes = await sendBusinessRenewalNotice(biz, 'auto');
+    if (!sendRes.ok) return res.status(400).json({ error: sendRes.error });
+
+    await recordAudit({
+      user: req.user,
+      action: 'SEND_RENEWAL_NOTICE',
+      entity_type: 'business',
+      entity_id: id,
+      summary: `Envió aviso manual de renovación para "${biz.name}" al canal ${biz.renewal_channel_id}.`
+    });
+
+    res.json({ message: `Aviso enviado al canal de "${biz.name}".` });
+  } catch (err) {
+    res.status(500).json({ error: `Error enviando aviso: ${err.message}` });
+  }
+});
+
 app.post('/api/businesses/:id/renew', requireAuth, requirePrincipal, async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -1673,6 +1880,13 @@ app.post('/api/businesses/:id/renew', requireAuth, requirePrincipal, async (req,
       actor: req.user
     });
 
+    // Enviar confirmación verde "Negocio Renovado" al canal del propio negocio si está configurado
+    let noticeNote = '';
+    if (newBiz.renewal_channel_id) {
+      const rNotice = await sendBusinessRenewalNotice(newBiz, 'renewed');
+      if (rNotice.ok) noticeNote = ' y notificado en su canal';
+    }
+
     await recordAudit({
       user: req.user,
       action: 'RENEW_BUSINESS',
@@ -1685,7 +1899,7 @@ app.post('/api/businesses/:id/renew', requireAuth, requirePrincipal, async (req,
 
     io.emit('businesses:updated');
     io.emit('panel:updated', { businessId: id });
-    res.json({ business: newBiz, message: `Renovado hasta ${newRenewal}.` });
+    res.json({ business: newBiz, message: `Renovado hasta ${newRenewal}${noticeNote}.` });
   } catch (err) {
     res.status(500).json({ error: `Error al renovar negocio: ${err.message}` });
   }
@@ -2655,7 +2869,7 @@ app.post('/api/audit/:id/revert', requireAuth, requirePrincipal, async (req, res
 
     const log = logRes.rows[0];
     if (Number(log.reverted) === 1) return res.status(400).json({ error: 'Este cambio ya fue revertido.' });
-    if (['REVERT', 'DELETE_USER', 'DELETE_EVENT', 'CREATE_EVENT_REQUEST', 'BROADCAST_GLOBAL', 'UPDATE_LOG_CHANNELS'].includes(log.action)) {
+    if (['REVERT', 'DELETE_USER', 'DELETE_EVENT', 'CREATE_EVENT_REQUEST', 'BROADCAST_GLOBAL', 'UPDATE_LOG_CHANNELS', 'SEND_RENEWAL_NOTICE'].includes(log.action)) {
       return res.status(400).json({ error: 'Esta acción no es reversible.' });
     }
 
@@ -2672,17 +2886,18 @@ app.post('/api/audit/:id/revert', requireAuth, requirePrincipal, async (req, res
         const currentBiz = await fetchBusinessById(before.id);
         const workersArr = parseWorkers(before.workers || before.workers_json);
         const bRole = String(before.discord_role_id || before.boss_role_id || '').replace(/\D/g, '');
+        const rChan = String(before.renewal_channel_id || '').replace(/\D/g, '');
         if (currentBiz) {
           await db.execute({
             sql: `UPDATE businesses SET
                   name = ?, price = ?, capital = ?, owner_name = ?, owner_discord_id = ?, jefe_discord_id = ?,
-                  subboss_discord_id = ?, renewal_date = ?, manual_available = ?, portal_active = ?,
+                  subboss_discord_id = ?, renewal_date = ?, renewal_channel_id = ?, manual_available = ?, portal_active = ?,
                   discord_role_id = ?, boss_role_id = ?, encargado_user_id = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
                   WHERE id = ?`,
             args: [
               before.name, Number(before.price || 0), Number(before.capital || 0), before.owner_name || '',
               before.owner_discord_id || '', before.jefe_discord_id || '', before.subboss_discord_id || '',
-              before.renewal_date || '', Number(before.manual_available || 0),
+              before.renewal_date || '', rChan, Number(before.manual_available || 0),
               before.portal_active === undefined ? 1 : Number(before.portal_active),
               bRole, bRole, before.encargado_user_id || null, before.notes || '', before.id
             ]
@@ -2691,12 +2906,12 @@ app.post('/api/audit/:id/revert', requireAuth, requirePrincipal, async (req, res
           await db.execute({
             sql: `INSERT INTO businesses
                   (id, name, price, capital, owner_name, owner_discord_id, jefe_discord_id, subboss_discord_id,
-                   renewal_date, manual_available, portal_active, discord_role_id, boss_role_id, encargado_user_id, notes)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                   renewal_date, renewal_channel_id, manual_available, portal_active, discord_role_id, boss_role_id, encargado_user_id, notes)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
               before.id, before.name, Number(before.price || 0), Number(before.capital || 0), before.owner_name || '',
               before.owner_discord_id || '', before.jefe_discord_id || '', before.subboss_discord_id || '',
-              before.renewal_date || '', Number(before.manual_available || 0),
+              before.renewal_date || '', rChan, Number(before.manual_available || 0),
               before.portal_active === undefined ? 1 : Number(before.portal_active),
               bRole, bRole, before.encargado_user_id || null, before.notes || ''
             ]
@@ -2776,6 +2991,8 @@ initDB()
       setInterval(autoSyncAllActiveMembersRoles, 2 * 60 * 1000);
       setTimeout(checkExpiredBusinessesAndLog, 20000);
       setInterval(checkExpiredBusinessesAndLog, 15 * 60 * 1000);
+      setTimeout(checkAndSendRenewalNotices, 25000);
+      setInterval(checkAndSendRenewalNotices, 15 * 60 * 1000);
     });
   })
   .catch((err) => {

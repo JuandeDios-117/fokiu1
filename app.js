@@ -21,6 +21,7 @@ let discordRolesList = [];
 let reportsList = [];
 let adminEventsList = [];
 let eventsChannelId = '';
+let renewalTicketChannelId = '';
 let usersList = [];
 let auditList = [];
 let bizFilter = 'todos';
@@ -373,7 +374,31 @@ function fillDiscordRoleSelect(selectId, currentVal = '', currentBizId = null) {
   sel.value = currentVal ? String(currentVal) : '';
 }
 
-// COMUNICADOS & LOGS
+// ========================
+// COMUNICADOS, CANAL DE TICKETS DE RENOVACIÓN & LOGS
+// ========================
+
+async function loadRenewalTicketChannel() {
+  if (!isPrincipal()) return;
+  try {
+    const res = await api('/api/settings/renewal-ticket-channel');
+    renewalTicketChannelId = String(res.channel_id || '').replace(/\D/g, '');
+    const inp = document.getElementById('renewal-ticket-channel-input');
+    if (inp) inp.value = renewalTicketChannelId;
+  } catch {}
+}
+
+document.getElementById('btn-save-renewal-ticket-channel').addEventListener('click', async () => {
+  const inp = document.getElementById('renewal-ticket-channel-input');
+  const ch = (inp ? inp.value : '').replace(/\D/g, '');
+  try {
+    const res = await api('/api/settings/renewal-ticket-channel', { method: 'PUT', body: JSON.stringify({ channel_id: ch }) });
+    renewalTicketChannelId = res.channel_id || '';
+    if (inp) inp.value = renewalTicketChannelId;
+    showToast(`✓ ${res.message}`);
+  } catch (err) { showToast(err.message); }
+});
+
 async function loadBannerState() {
   try {
     const res = await api('/api/settings/banner');
@@ -539,6 +564,7 @@ async function loadAdminAll() {
     loadBusinesses(), loadReports(), loadBannerState(),
     isPrincipal() ? loadDiscordRoles() : Promise.resolve(),
     isPrincipal() ? loadEventsChannel() : Promise.resolve(),
+    isPrincipal() ? loadRenewalTicketChannel() : Promise.resolve(),
     isPrincipal() ? loadAdminEvents() : Promise.resolve(),
     isPrincipal() ? loadLogChannels() : Promise.resolve(),
     isPrincipal() ? loadEncargados() : Promise.resolve(),
@@ -590,7 +616,7 @@ function renderAdminDashboard() {
     <div class="mini-biz-card ${isGrace ? 'cortesia-card' : ''}">
       <div class="mini-biz-top"><div class="mini-biz-name">${escapeHtml(b.name)}</div><span class="xp-price">${fmtXP(b.price)}</span></div>
       <div class="mini-biz-meta"><span>• ${escapeHtml(b.owner_name || b.owner_discord_id || 'Asignado')}</span><span>${dateLine}</span></div>
-      <div class="mini-biz-actions">${prin ? `<button class="btn btn-green btn-sm" onclick="renewBusiness(${b.id}, 30)">↻ Renovar</button><button class="btn btn-sm" onclick="liberateBusiness(${b.id})">Liberar</button><button class="btn btn-purple btn-sm" onclick="enterBusinessPortal(${b.id})">↗ Panel</button>` : '<span class="muted">Solo lectura</span>'}</div>
+      <div class="mini-biz-actions">${prin ? `<button class="btn btn-green btn-sm" onclick="renewBusiness(${b.id}, 30)">↻ Renovar</button><button class="btn btn-sm" onclick="sendRenewalNotice(${b.id})">▸ Avisar</button><button class="btn btn-sm" onclick="liberateBusiness(${b.id})">Liberar</button><button class="btn btn-purple btn-sm" onclick="enterBusinessPortal(${b.id})">↗ Panel</button>` : '<span class="muted">Solo lectura</span>'}</div>
     </div>`;
   }).join('') : '<div class="muted text-center" style="padding:28px;">Sin vencimientos ni cortesías activas.</div>';
 
@@ -598,7 +624,7 @@ function renderAdminDashboard() {
     <div class="mini-biz-card">
       <div class="mini-biz-top"><div class="mini-biz-name">${escapeHtml(b.name)}</div><span class="xp-price">${fmtXP(b.price)}</span></div>
       <div class="mini-biz-meta"><span>• ${escapeHtml(b.owner_name || b.owner_discord_id || 'Asignado')}</span><span>${fmtDate(b.renewal_date)} · <span class="pill pill-red" style="font-size:0.7rem;">Hace ${Math.abs(b.days_left || 0)}d</span></span></div>
-      <div class="mini-biz-actions">${prin ? `<button class="btn btn-green btn-sm" onclick="renewBusiness(${b.id}, 30)">↻ Renovar</button><button class="btn btn-red btn-sm" onclick="liberateBusiness(${b.id})">Liberar</button><button class="btn btn-purple btn-sm" onclick="enterBusinessPortal(${b.id})">↗ Panel</button>` : '<span class="muted">Solo lectura</span>'}</div>
+      <div class="mini-biz-actions">${prin ? `<button class="btn btn-green btn-sm" onclick="renewBusiness(${b.id}, 30)">↻ Renovar</button><button class="btn btn-sm" onclick="sendRenewalNotice(${b.id})">▸ Avisar</button><button class="btn btn-red btn-sm" onclick="liberateBusiness(${b.id})">Liberar</button><button class="btn btn-purple btn-sm" onclick="enterBusinessPortal(${b.id})">↗ Panel</button>` : '<span class="muted">Solo lectura</span>'}</div>
     </div>`).join('') : '<div class="muted text-center" style="padding:28px;">Sin negocios expirados.</div>';
 }
 
@@ -634,7 +660,7 @@ function renderAdminBusinessesTable() {
     if (bizFilter !== 'todos' && b.status !== bizFilter) return false;
     if (q) {
       const roleLabel = getDiscordRoleLabel(b.discord_role_id);
-      const blob = `${b.name} ${b.owner_name} ${b.owner_discord_id} ${b.jefe_discord_id} ${b.subboss_discord_id} ${b.discord_role_id} ${roleLabel} ${b.encargado_name} ${b.status}`.toLowerCase();
+      const blob = `${b.name} ${b.owner_name} ${b.owner_discord_id} ${b.jefe_discord_id} ${b.subboss_discord_id} ${b.discord_role_id} ${b.renewal_channel_id} ${roleLabel} ${b.encargado_name} ${b.status}`.toLowerCase();
       if (!blob.includes(q)) return false;
     }
     return true;
@@ -665,6 +691,7 @@ function renderAdminBusinessesTable() {
 
   const iconCal = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`;
   const iconOpen = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`;
+  const iconMegaphone = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>`;
   const iconTeam = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
   const iconLock = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
   const iconRenew = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`;
@@ -698,6 +725,7 @@ function renderAdminBusinessesTable() {
     if (prin) {
       actionsHtml = `<div class="biz-actions-row">
         <button class="icon-act-btn panel" type="button" title="Abrir panel del negocio" onclick="enterBusinessPortal(${b.id})">${iconOpen}</button>
+        <button class="icon-act-btn warn" type="button" title="${b.renewal_channel_id ? 'Enviar aviso de renovación a su canal' : 'Sin canal de avisos configurado (edita el negocio)'}" onclick="sendRenewalNotice(${b.id})">${iconMegaphone}</button>
         <button class="icon-act-btn" type="button" title="Mandos, equipo y roles Discord" onclick="openRolesStaffModal(${b.id})">${iconTeam}</button>
         ${b.status !== 'Disponible' ? `<button class="icon-act-btn warn" type="button" title="Liberar negocio" onclick="liberateBusiness(${b.id})">${iconLock}</button>` : ''}
         ${b.status !== 'Disponible' ? `<button class="icon-act-btn renew" type="button" title="Renovar +30 días" onclick="renewBusiness(${b.id}, 30)">${iconRenew}</button>` : ''}
@@ -738,6 +766,23 @@ function showBotFeedback(msg, sync) {
   if (sync.removed) parts.push(`-${sync.removed} rol`);
   return showToast(parts.length ? `${msg} · Bot: ${parts.join(' · ')}` : msg);
 }
+
+window.sendRenewalNotice = async (id) => {
+  const biz = businesses.find((b) => b.id === id);
+  if (!biz) return;
+  if (!biz.renewal_channel_id) {
+    showToast(`"${biz.name}" no tiene ID de canal de avisos configurado. Agrégalo en Editar.`);
+    openBusinessModal(id);
+    return;
+  }
+  if (!confirm(`¿Enviar aviso de renovación de "${biz.name}" a su canal de Discord (${biz.renewal_channel_id}) ahora mismo?`)) return;
+  try {
+    const res = await api(`/api/businesses/${id}/send-renewal-notice`, { method: 'POST' });
+    showToast(`✓ ${res.message}`);
+  } catch (err) {
+    showToast(err.message);
+  }
+};
 
 window.renewBusiness = async (id, days = 30) => {
   const biz = businesses.find((b) => b.id === id);
@@ -831,6 +876,7 @@ window.openBusinessModal = async (id = null) => {
     document.getElementById('biz-jefe-discord').value = b.jefe_discord_id || '';
     document.getElementById('biz-subboss-discord').value = b.subboss_discord_id || '';
     fillDiscordRoleSelect('biz-discord-role', b.discord_role_id || '', b.id);
+    document.getElementById('biz-renewal-channel').value = b.renewal_channel_id || '';
     document.getElementById('biz-renewal').value = b.renewal_date || '';
     document.getElementById('biz-capital').value = b.capital || 0;
     document.getElementById('biz-encargado').value = b.encargado_user_id || '';
@@ -841,6 +887,7 @@ window.openBusinessModal = async (id = null) => {
     document.getElementById('btn-submit-biz').textContent = 'Crear Negocio';
     delBtn.classList.add('hidden');
     fillDiscordRoleSelect('biz-discord-role', '', null);
+    document.getElementById('biz-renewal-channel').value = '';
     document.getElementById('biz-renewal').value = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
     document.getElementById('biz-capital').value = 0;
     document.getElementById('biz-portal-active').checked = false;
@@ -855,6 +902,7 @@ document.getElementById('biz-form').addEventListener('submit', async (e) => {
   const id = document.getElementById('biz-id').value;
   const { ownerId, jefeId, subbossId } = getModalAuthorityIds();
   const bizRoleId = document.getElementById('biz-discord-role').value.replace(/\D/g, '');
+  const renewalChannelId = document.getElementById('biz-renewal-channel').value.replace(/\D/g, '');
   const portalActive = document.getElementById('biz-portal-active').checked;
   const hasAny = Boolean(ownerId || jefeId || subbossId);
 
@@ -875,6 +923,7 @@ document.getElementById('biz-form').addEventListener('submit', async (e) => {
     jefe_discord_id: jefeId,
     subboss_discord_id: subbossId,
     discord_role_id: bizRoleId,
+    renewal_channel_id: renewalChannelId,
     renewal_date: document.getElementById('biz-renewal').value,
     capital: Number(document.getElementById('biz-capital').value || 0),
     encargado_user_id: document.getElementById('biz-encargado').value || null,
@@ -1360,7 +1409,7 @@ async function loadAudit() {
 
 function buildDiff(log) {
   if (!log.before && !log.after) return '';
-  const fields = ['name', 'price', 'capital', 'owner_name', 'owner_discord_id', 'jefe_discord_id', 'subboss_discord_id', 'renewal_date', 'status', 'discord_role_id', 'role'];
+  const fields = ['name', 'price', 'capital', 'owner_name', 'owner_discord_id', 'jefe_discord_id', 'subboss_discord_id', 'renewal_date', 'renewal_channel_id', 'status', 'discord_role_id', 'role'];
   const lines = [];
   if (log.before && log.after) {
     for (const f of fields) if (String(log.before[f] ?? '') !== String(log.after[f] ?? '')) lines.push(`${f}: "${log.before[f] ?? '—'}" → "${log.after[f] ?? '—'}"`);
@@ -1375,7 +1424,7 @@ function renderAuditTable() {
   const tbody = document.getElementById('audit-tbody');
   if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Sin registros de auditoría.</td></tr>'; return; }
   tbody.innerHTML = filtered.map((log) => {
-    const canRev = !log.reverted && !['REVERT', 'DELETE_USER', 'DELETE_EVENT', 'CREATE_EVENT_REQUEST', 'BROADCAST_GLOBAL', 'UPDATE_LOG_CHANNELS'].includes(log.action) && (log.before || log.after);
+    const canRev = !log.reverted && !['REVERT', 'DELETE_USER', 'DELETE_EVENT', 'CREATE_EVENT_REQUEST', 'BROADCAST_GLOBAL', 'UPDATE_LOG_CHANNELS', 'SEND_RENEWAL_NOTICE'].includes(log.action) && (log.before || log.after);
     return `<tr>
       <td style="white-space:nowrap;">${fmtDateTime(log.created_at)}</td>
       <td><strong>${escapeHtml(log.actor_name)}</strong><br/><span class="discord-copy" style="margin-top:4px;" onclick="copyText('${escapeHtml(log.actor_discord_id)}')">${escapeHtml(log.actor_discord_id)}</span></td>

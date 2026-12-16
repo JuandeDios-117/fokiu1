@@ -29,7 +29,7 @@ async function initDB() {
     )
   `);
 
-  // Censo general de negocios (con IDs independientes para Dueño, Jefe y Sub-jefe)
+  // Censo general de negocios (con IDs de autoridades y canal de avisos de renovación)
   await db.execute(`
     CREATE TABLE IF NOT EXISTS businesses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,6 +41,7 @@ async function initDB() {
       jefe_discord_id TEXT DEFAULT '',
       subboss_discord_id TEXT DEFAULT '',
       renewal_date TEXT DEFAULT '',
+      renewal_channel_id TEXT DEFAULT '',
       manual_available INTEGER NOT NULL DEFAULT 1,
       portal_active INTEGER NOT NULL DEFAULT 1,
       business_type TEXT DEFAULT 'Sin categoría',
@@ -163,7 +164,7 @@ async function initDB() {
     )
   `);
 
-  // Configuración global (Banner + 12 Canales de Logs)
+  // Configuración global (Banner, Logs, Canal de Tickets de Renovación y control de avisos)
   await db.execute(`
     CREATE TABLE IF NOT EXISTS app_settings (
       key TEXT PRIMARY KEY,
@@ -203,6 +204,8 @@ async function initDB() {
     args: [defaultLogChannels]
   });
   await db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('expired_logged', '[]')");
+  await db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('renewal_ticket_channel', '{\"channel_id\":\"\"}')");
+  await db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('renewal_notices_sent', '[]')");
 
   // Migraciones seguras para tablas ya existentes en Turso
   const safeMigrations = [
@@ -212,6 +215,7 @@ async function initDB() {
     "ALTER TABLE businesses ADD COLUMN sub_bosses_json TEXT NOT NULL DEFAULT '[]'",
     "ALTER TABLE businesses ADD COLUMN jefe_discord_id TEXT DEFAULT ''",
     "ALTER TABLE businesses ADD COLUMN subboss_discord_id TEXT DEFAULT ''",
+    "ALTER TABLE businesses ADD COLUMN renewal_channel_id TEXT DEFAULT ''",
     'ALTER TABLE business_sales ADD COLUMN subtotal_sale REAL NOT NULL DEFAULT 0',
     "ALTER TABLE business_sales ADD COLUMN discount_type TEXT DEFAULT 'percent'",
     'ALTER TABLE business_sales ADD COLUMN discount_value REAL NOT NULL DEFAULT 0',
