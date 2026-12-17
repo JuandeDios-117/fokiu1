@@ -701,7 +701,7 @@
       <!-- MI NEGOCIO: EQUIPO -->
       <section id="bview-equipo" class="bview anim-fade hidden">
         <h1 class="biz-page-title">Equipo del Negocio</h1>
-        <p class="biz-page-sub">Agrega a tus empleados o sub-jefes con su ID de Discord: el bot asigna y retira sus roles automáticamente.</p>
+        <p class="biz-page-sub">Agrega a tus jefes, sub-jefes o empleados con su ID de Discord: el bot asigna y retira sus roles automáticamente.</p>
         <div id="bp-team-form-card" class="panel-card hidden">
           <div class="panel-head"><h3>＋ Añadir Miembro al Equipo</h3><span class="muted">Asigna acceso al panel y rol automático en Discord</span></div>
           <div class="panel-body">
@@ -714,6 +714,7 @@
                   <select id="tm-role">
                     <option value="Empleado">Empleado (Rol del negocio + Calculadora)</option>
                     <option value="Sub-jefe">Sub-jefe (Rol negocio + Rol Sub-jefe + Gestión)</option>
+                    <option value="Jefe" id="tm-role-opt-jefe">Jefe (Rol negocio + Rol Jefe + Gestión)</option>
                   </select>
                 </div>
               </div>
@@ -835,7 +836,11 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <input type="text" id="rs-new-worker-id" name="rs_wid_nofill" autocomplete="off" placeholder="ID Discord" style="flex:1; min-width:165px;" />
             <input type="text" id="rs-new-worker-name" name="rs_wnm_nofill" autocomplete="off" placeholder="Nombre (opcional)" style="flex:1; min-width:130px;" />
-            <select id="rs-new-worker-role" style="width:145px;"><option value="Empleado">Empleado</option><option value="Sub-jefe">Sub-jefe</option></select>
+            <select id="rs-new-worker-role" style="width:145px;">
+              <option value="Empleado">Empleado</option>
+              <option value="Sub-jefe">Sub-jefe</option>
+              <option value="Jefe">Jefe</option>
+            </select>
             <button id="btn-add-worker" class="btn btn-white" type="button">＋ Añadir</button>
           </div>
           <div id="rs-workers-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:18px;"></div>

@@ -267,6 +267,7 @@ function computeBusinessStatus(row) {
 
 function normalizeTeamRole(role) {
   const r = String(role || '').trim().toLowerCase();
+  if (r === 'jefe' || r === 'boss') return 'Jefe';
   if (r === 'sub-jefe' || r === 'subjefe' || r === 'sub-usuario') return 'Sub-jefe';
   return 'Empleado';
 }
@@ -353,7 +354,7 @@ function formatBusiness(row, teamRows = null) {
 async function fetchBusinessTeam(businessId) {
   try {
     const res = await db.execute({
-      sql: "SELECT * FROM business_team WHERE business_id = ? ORDER BY CASE role WHEN 'Sub-jefe' THEN 1 WHEN 'Sub-usuario' THEN 1 ELSE 2 END, name ASC, id ASC",
+      sql: "SELECT * FROM business_team WHERE business_id = ? ORDER BY CASE role WHEN 'Jefe' THEN 1 WHEN 'Sub-jefe' THEN 2 WHEN 'Sub-usuario' THEN 2 ELSE 3 END, name ASC, id ASC",
       args: [businessId]
     });
     return res.rows || [];
@@ -660,11 +661,18 @@ async function userHoldsGlobalRoleElsewhere(discordId, roleType, excludeBizId) {
       return (res.rows || []).length > 0;
     }
     if (roleType === 'boss') {
-      const res = await db.execute({
-        sql: `SELECT id FROM businesses WHERE (owner_discord_id = ? OR jefe_discord_id = ?) AND manual_available = 0 AND id != ? LIMIT 1`,
+      const directRes = await db.execute({
+        sql: 'SELECT id FROM businesses WHERE (owner_discord_id = ? OR jefe_discord_id = ?) AND manual_available = 0 AND id != ? LIMIT 1',
         args: [cleanId, cleanId, excludeBizId || -1]
       });
-      return (res.rows || []).length > 0;
+      if ((directRes.rows || []).length > 0) return true;
+
+      const teamRes = await db.execute({
+        sql: `SELECT t.id FROM business_team t INNER JOIN businesses b ON b.id = t.business_id
+              WHERE t.discord_id = ? AND t.role = 'Jefe' AND b.manual_available = 0 AND b.id != ? LIMIT 1`,
+        args: [cleanId, excludeBizId || -1]
+      });
+      return (teamRes.rows || []).length > 0;
     }
     if (roleType === 'subboss') {
       const directRes = await db.execute({
@@ -713,8 +721,11 @@ function collectBusinessRolePairs(biz, targetSet) {
   for (const w of workers) {
     const wId = String(w.discord_id || '').replace(/\D/g, '');
     if (!wId) continue;
+    const roleNorm = normalizeTeamRole(w.role);
     if (bizRoleId) targetSet.add(`${wId}:${bizRoleId}`);
-    if (normalizeTeamRole(w.role) === 'Sub-jefe' && DISCORD_GLOBAL_SUBBOSS_ROLE_ID) {
+    if (roleNorm === 'Jefe' && DISCORD_GLOBAL_BOSS_ROLE_ID) {
+      targetSet.add(`${wId}:${DISCORD_GLOBAL_BOSS_ROLE_ID}`);
+    } else if (roleNorm === 'Sub-jefe' && DISCORD_GLOBAL_SUBBOSS_ROLE_ID) {
       targetSet.add(`${wId}:${DISCORD_GLOBAL_SUBBOSS_ROLE_ID}`);
     }
   }
@@ -1006,7 +1017,7 @@ async function sendDiscordLog(eventKey, data = {}) {
         embed.color = 0xa855f7;
         embed.fields.push(
           { name: '🏪 Negocio', value: bizName, inline: true },
-          { name: '👑 Jefe', value: data.targetId ? `<@${String(data.targetId).replace(/\D/g, '')}>` : '—', inline: true }
+          { name: '👑 Jefe', value: formatMentionWithName(data.targetId, data.targetName), inline: true }
         );
         if (actorLine) embed.fields.push({ name: '🛠️ Acción por', value: actorLine, inline: false });
         break;
@@ -1017,7 +1028,7 @@ async function sendDiscordLog(eventKey, data = {}) {
         embed.color = 0xec4899;
         embed.fields.push(
           { name: '🏪 Negocio', value: bizName, inline: true },
-          { name: '👑 Jefe', value: data.targetId ? `<@${String(data.targetId).replace(/\D/g, '')}>` : '—', inline: true }
+          { name: '👑 Jefe', value: formatMentionWithName(data.targetId, data.targetName), inline: true }
         );
         if (actorLine) embed.fields.push({ name: '🛠️ Acción por', value: actorLine, inline: false });
         break;
@@ -1105,6 +1116,25 @@ async function emitAuthorityDiffLogs(oldBiz, newBiz, actor) {
   }
   if (newSub && newSub !== oldSub) {
     await sendDiscordLog('subjefe_ascendido', { businessName: newBiz.name, targetId: newSub, actor });
+  }
+}
+
+async function emitTeamRoleTransitionLogs(bizName, prevRole, nextRole, targetId, targetName, actor) {
+  const fromR = normalizeTeamRole(prevRole);
+  const toR = normalizeTeamRole(nextRole);
+  if (fromR === toR) return;
+
+  if (toR === 'Jefe') {
+    await sendDiscordLog('jefe_anadido', { businessName: bizName, targetId, targetName, actor });
+  } else if (fromR === 'Jefe') {
+    await sendDiscordLog('jefe_retirado', { businessName: bizName, targetId, targetName, actor });
+    if (toR === 'Sub-jefe') {
+      await sendDiscordLog('subjefe_ascendido', { businessName: bizName, targetId, targetName, actor });
+    }
+  } else if (toR === 'Sub-jefe') {
+    await sendDiscordLog('subjefe_ascendido', { businessName: bizName, targetId, targetName, actor });
+  } else {
+    await sendDiscordLog('subjefe_degradado', { businessName: bizName, targetId, targetName, actor });
   }
 }
 
@@ -1223,19 +1253,33 @@ async function getUserBusinessAccess(user, businessId) {
   const portalEnabled = biz.portal_active === undefined ? true : Number(biz.portal_active) === 1;
 
   if (isOccupied && portalEnabled && myDiscord) {
-    if (ownerDiscord && ownerDiscord === myDiscord) return { allowed: true, biz, canManage: true, isPrincipalAdmin, panelRole: 'Dueño' };
-    if (jefeDiscord && jefeDiscord === myDiscord) return { allowed: true, biz, canManage: true, isPrincipalAdmin, panelRole: 'Jefe' };
-    if (subbossDiscord && subbossDiscord === myDiscord) return { allowed: true, biz, canManage: true, isPrincipalAdmin, panelRole: 'Sub-jefe' };
+    if (ownerDiscord && ownerDiscord === myDiscord) {
+      return { allowed: true, biz, canManage: true, canAssignBoss: true, isPrincipalAdmin, panelRole: 'Dueño' };
+    }
+    if (jefeDiscord && jefeDiscord === myDiscord) {
+      return { allowed: true, biz, canManage: true, canAssignBoss: isPrincipalAdmin, isPrincipalAdmin, panelRole: 'Jefe' };
+    }
+    if (subbossDiscord && subbossDiscord === myDiscord) {
+      return { allowed: true, biz, canManage: true, canAssignBoss: isPrincipalAdmin, isPrincipalAdmin, panelRole: 'Sub-jefe' };
+    }
   }
 
   const teamMember = biz.workers.find((w) => String(w.discord_id).replace(/\D/g, '') === myDiscord) || null;
   if (teamMember && biz.status !== 'Disponible' && portalEnabled) {
-    const isSubBoss = normalizeTeamRole(teamMember.role) === 'Sub-jefe';
-    return { allowed: true, biz, canManage: isSubBoss || isPrincipalAdmin, isPrincipalAdmin, panelRole: isSubBoss ? 'Sub-jefe' : 'Empleado' };
+    const mRole = normalizeTeamRole(teamMember.role);
+    const canManageTeam = mRole === 'Jefe' || mRole === 'Sub-jefe' || isPrincipalAdmin;
+    return {
+      allowed: true,
+      biz,
+      canManage: canManageTeam,
+      canAssignBoss: isPrincipalAdmin,
+      isPrincipalAdmin,
+      panelRole: mRole
+    };
   }
 
   if (isPrincipalAdmin) {
-    return { allowed: true, biz, canManage: true, isPrincipalAdmin: true, panelRole: 'Administración' };
+    return { allowed: true, biz, canManage: true, canAssignBoss: true, isPrincipalAdmin: true, panelRole: 'Administración' };
   }
 
   return { allowed: false, biz };
@@ -1940,7 +1984,8 @@ app.post('/api/businesses/:id/liberate', requireAuth, requirePrincipal, async (r
 
     await emitAuthorityDiffLogs(oldBiz, newBiz, req.user);
     for (const w of oldBiz.workers || []) {
-      const evKey = normalizeTeamRole(w.role) === 'Sub-jefe' ? 'subjefe_degradado' : 'subusuario_retirado';
+      const wRole = normalizeTeamRole(w.role);
+      const evKey = wRole === 'Jefe' ? 'jefe_retirado' : wRole === 'Sub-jefe' ? 'subjefe_degradado' : 'subusuario_retirado';
       await sendDiscordLog(evKey, { businessName: newBiz.name, targetId: w.discord_id, targetName: w.name, actor: req.user });
     }
 
@@ -2010,17 +2055,18 @@ app.put('/api/businesses/:id/roles-staff', requireAuth, requirePrincipal, async 
 
     for (const [dId, w] of newMap.entries()) {
       const prev = oldMap.get(dId);
+      const wRole = normalizeTeamRole(w.role);
       if (!prev) {
-        const key = normalizeTeamRole(w.role) === 'Sub-jefe' ? 'subjefe_ascendido' : 'subusuario_anadido';
+        const key = wRole === 'Jefe' ? 'jefe_anadido' : wRole === 'Sub-jefe' ? 'subjefe_ascendido' : 'subusuario_anadido';
         await sendDiscordLog(key, { businessName: newBiz.name, targetId: dId, targetName: w.name, actor: req.user });
-      } else if (normalizeTeamRole(prev.role) !== normalizeTeamRole(w.role)) {
-        const key = normalizeTeamRole(w.role) === 'Sub-jefe' ? 'subjefe_ascendido' : 'subjefe_degradado';
-        await sendDiscordLog(key, { businessName: newBiz.name, targetId: dId, targetName: w.name, actor: req.user });
+      } else if (normalizeTeamRole(prev.role) !== wRole) {
+        await emitTeamRoleTransitionLogs(newBiz.name, prev.role, wRole, dId, w.name, req.user);
       }
     }
     for (const [dId, prev] of oldMap.entries()) {
       if (!newMap.has(dId)) {
-        const key = normalizeTeamRole(prev.role) === 'Sub-jefe' ? 'subjefe_degradado' : 'subusuario_retirado';
+        const pRole = normalizeTeamRole(prev.role);
+        const key = pRole === 'Jefe' ? 'jefe_retirado' : pRole === 'Sub-jefe' ? 'subjefe_degradado' : 'subusuario_retirado';
         await sendDiscordLog(key, { businessName: newBiz.name, targetId: dId, targetName: prev.name, actor: req.user });
       }
     }
@@ -2140,6 +2186,7 @@ app.get('/api/panel/:id/overview', requireAuth, async (req, res) => {
       business: access.biz,
       access: {
         canManage: Boolean(access.canManage),
+        canAssignBoss: Boolean(access.canAssignBoss),
         isPrincipalAdmin: Boolean(access.isPrincipalAdmin),
         panelRole: access.panelRole || 'Empleado'
       },
@@ -2454,7 +2501,7 @@ app.post('/api/panel/:id/events', requireAuth, async (req, res) => {
   }
 });
 
-// EQUIPO DEL NEGOCIO
+// EQUIPO DEL NEGOCIO (SOPORTE PARA JEFE, SUB-JEFE Y EMPLEADO)
 app.get('/api/panel/:id/team', requireAuth, async (req, res) => {
   try {
     const businessId = Number(req.params.id);
@@ -2483,6 +2530,9 @@ app.post('/api/panel/:id/team', requireAuth, async (req, res) => {
     let name = (req.body.name || '').trim();
     const role = normalizeTeamRole(req.body.role);
 
+    if (role === 'Jefe' && !access.canAssignBoss) {
+      return res.status(403).json({ error: 'Solo el Dueño del negocio o Administración puede asignar el rango de Jefe.' });
+    }
     if (!discord_id) return res.status(400).json({ error: 'Ingresa el ID numérico de Discord del miembro.' });
     if ([access.biz.owner_discord_id, access.biz.jefe_discord_id, access.biz.subboss_discord_id].includes(discord_id)) {
       return res.status(400).json({ error: 'Esa ID ya está asignada como mando titular del negocio.' });
@@ -2496,7 +2546,8 @@ app.post('/api/panel/:id/team', requireAuth, async (req, res) => {
     const newBiz = await fetchBusinessById(businessId);
     const discordSync = await syncBusinessRolesWithDiscord(oldBiz, newBiz);
 
-    await sendDiscordLog(role === 'Sub-jefe' ? 'subjefe_ascendido' : 'subusuario_anadido', {
+    const logKey = role === 'Jefe' ? 'jefe_anadido' : role === 'Sub-jefe' ? 'subjefe_ascendido' : 'subusuario_anadido';
+    await sendDiscordLog(logKey, {
       businessName: newBiz.name,
       targetId: discord_id,
       targetName: name,
@@ -2532,7 +2583,13 @@ app.patch('/api/panel/:id/team/:discordId/role', requireAuth, async (req, res) =
     const oldBiz = access.biz;
     const target = oldBiz.workers.find((w) => w.discord_id === targetDiscordId);
     if (!target) return res.status(404).json({ error: 'Miembro no encontrado en el equipo.' });
-    if (target.role === nextRole) return res.json({ message: 'Sin cambios.' });
+
+    const prevRole = normalizeTeamRole(target.role);
+    if (prevRole === nextRole) return res.json({ message: 'Sin cambios.' });
+
+    if ((prevRole === 'Jefe' || nextRole === 'Jefe') && !access.canAssignBoss) {
+      return res.status(403).json({ error: 'Solo el Dueño del negocio o Administración puede asignar o modificar el rango de Jefe.' });
+    }
 
     const nextWorkers = oldBiz.workers.map((w) => (w.discord_id === targetDiscordId ? { ...w, role: nextRole } : w));
     await syncTeamTable(businessId, nextWorkers);
@@ -2540,11 +2597,16 @@ app.patch('/api/panel/:id/team/:discordId/role', requireAuth, async (req, res) =
     const newBiz = await fetchBusinessById(businessId);
     const discordSync = await syncBusinessRolesWithDiscord(oldBiz, newBiz);
 
-    await sendDiscordLog(nextRole === 'Sub-jefe' ? 'subjefe_ascendido' : 'subjefe_degradado', {
-      businessName: newBiz.name,
-      targetId: targetDiscordId,
-      targetName: target.name,
-      actor: req.user
+    await emitTeamRoleTransitionLogs(newBiz.name, prevRole, nextRole, targetDiscordId, target.name, req.user);
+
+    await recordAudit({
+      user: req.user,
+      action: 'UPDATE_TEAM_ROLE',
+      entity_type: 'business',
+      entity_id: businessId,
+      summary: `Cambió el rango de ${target.name || targetDiscordId} en "${newBiz.name}": ${prevRole} → ${nextRole}.`,
+      before: oldBiz,
+      after: newBiz
     });
 
     io.emit('panel:updated', { businessId });
@@ -2564,18 +2626,35 @@ app.delete('/api/panel/:id/team/:discordId', requireAuth, async (req, res) => {
 
     const oldBiz = access.biz;
     const removedMember = oldBiz.workers.find((w) => w.discord_id === targetDiscordId) || null;
+    if (!removedMember) return res.status(404).json({ error: 'Miembro no encontrado en el equipo.' });
+
+    const removedRole = normalizeTeamRole(removedMember.role);
+    if (removedRole === 'Jefe' && !access.canAssignBoss) {
+      return res.status(403).json({ error: 'Solo el Dueño del negocio o Administración puede retirar a un Jefe.' });
+    }
+
     const nextWorkers = oldBiz.workers.filter((w) => w.discord_id !== targetDiscordId);
     await syncTeamTable(businessId, nextWorkers);
 
     const newBiz = await fetchBusinessById(businessId);
     const discordSync = await syncBusinessRolesWithDiscord(oldBiz, newBiz);
 
-    const isSub = removedMember && normalizeTeamRole(removedMember.role) === 'Sub-jefe';
-    await sendDiscordLog(isSub ? 'subjefe_degradado' : 'subusuario_retirado', {
+    const logKey = removedRole === 'Jefe' ? 'jefe_retirado' : removedRole === 'Sub-jefe' ? 'subjefe_degradado' : 'subusuario_retirado';
+    await sendDiscordLog(logKey, {
       businessName: newBiz.name,
       targetId: targetDiscordId,
-      targetName: removedMember?.name || '',
+      targetName: removedMember.name || '',
       actor: req.user
+    });
+
+    await recordAudit({
+      user: req.user,
+      action: 'REMOVE_TEAM_MEMBER',
+      entity_type: 'business',
+      entity_id: businessId,
+      summary: `Retiró a ${removedMember.name || targetDiscordId} (${removedRole}) de "${newBiz.name}".`,
+      before: oldBiz,
+      after: newBiz
     });
 
     io.emit('panel:updated', { businessId });

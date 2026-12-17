@@ -961,11 +961,14 @@ window.openRolesStaffModal = async (bizId) => {
 function renderModalWorkers() {
   const box = document.getElementById('rs-workers-list');
   if (!modalWorkers.length) { box.innerHTML = '<div class="muted text-center" style="padding:12px;">Sin miembros adicionales todavía.</div>'; return; }
-  box.innerHTML = modalWorkers.map((w, i) => `
+  box.innerHTML = modalWorkers.map((w, i) => {
+    const pillCls = w.role === 'Jefe' ? 'pill-green' : w.role === 'Sub-jefe' ? 'pill-blue' : 'pill-gray';
+    return `
     <div class="cart-row">
-      <div><strong>${escapeHtml(w.name || 'Miembro')}</strong><span class="pill ${w.role === 'Sub-jefe' ? 'pill-blue' : 'pill-gray'}" style="margin-left:8px;">${escapeHtml(w.role)}</span><span class="discord-copy" style="margin-left:8px;" onclick="copyText('${escapeHtml(w.discord_id)}')">${escapeHtml(w.discord_id)}</span></div>
+      <div><strong>${escapeHtml(w.name || 'Miembro')}</strong><span class="pill ${pillCls}" style="margin-left:8px;">${escapeHtml(w.role)}</span><span class="discord-copy" style="margin-left:8px;" onclick="copyText('${escapeHtml(w.discord_id)}')">${escapeHtml(w.discord_id)}</span></div>
       <button class="btn btn-red btn-sm" type="button" onclick="removeModalWorker(${i})">✕</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 window.removeModalWorker = (i) => { modalWorkers.splice(i, 1); renderModalWorkers(); };
@@ -1906,9 +1909,23 @@ window.deleteItem = async (id) => {
   catch (err) { showToast(err.message); }
 };
 
-// EQUIPO DEL NEGOCIO
+// EQUIPO DEL NEGOCIO (JEFE, SUB-JEFE Y EMPLEADO)
 function renderBusinessTeam() {
-  const canManage = bpOverview?.access?.canManage;
+  const canManage = Boolean(bpOverview?.access?.canManage);
+  const canAssignBoss = Boolean(
+    bpOverview?.access?.canAssignBoss ||
+    bpOverview?.access?.isPrincipalAdmin ||
+    bpOverview?.access?.panelRole === 'Dueño'
+  );
+
+  const optJefe = document.getElementById('tm-role-opt-jefe');
+  const selRole = document.getElementById('tm-role');
+  if (optJefe) {
+    optJefe.hidden = !canAssignBoss;
+    optJefe.disabled = !canAssignBoss;
+    if (!canAssignBoss && selRole && selRole.value === 'Jefe') selRole.value = 'Empleado';
+  }
+
   document.getElementById('bp-team-role-pill').textContent = bpTeam.discord_role_id ? `Rol Discord: ${bpTeam.discord_role_id}` : 'Sin rol Discord vinculado';
 
   const rows = [];
@@ -1916,21 +1933,38 @@ function renderBusinessTeam() {
     rows.push(`<tr><td><strong>${escapeHtml(bpTeam.owner.name || 'Dueño')}</strong></td><td><span class="discord-copy" onclick="copyText('${escapeHtml(bpTeam.owner.discord_id)}')">${escapeHtml(bpTeam.owner.discord_id || '—')}</span></td><td><span class="pill pill-purple">★ DUEÑO</span></td>${canManage ? '<td><span class="muted">Titular</span></td>' : ''}</tr>`);
   }
   if (bpTeam.jefe && bpTeam.jefe.discord_id) {
-    rows.push(`<tr><td><strong>Jefe del Negocio</strong></td><td><span class="discord-copy" onclick="copyText('${escapeHtml(bpTeam.jefe.discord_id)}')">${escapeHtml(bpTeam.jefe.discord_id)}</span></td><td><span class="pill pill-green">☆ JEFE</span></td>${canManage ? '<td><span class="muted">Autoridad</span></td>' : ''}</tr>`);
+    rows.push(`<tr><td><strong>Jefe del Negocio</strong></td><td><span class="discord-copy" onclick="copyText('${escapeHtml(bpTeam.jefe.discord_id)}')">${escapeHtml(bpTeam.jefe.discord_id)}</span></td><td><span class="pill pill-green">☆ JEFE</span></td>${canManage ? '<td><span class="muted">Titular</span></td>' : ''}</tr>`);
   }
   if (bpTeam.subboss && bpTeam.subboss.discord_id) {
-    rows.push(`<tr><td><strong>Sub-jefe Titular</strong></td><td><span class="discord-copy" onclick="copyText('${escapeHtml(bpTeam.subboss.discord_id)}')">${escapeHtml(bpTeam.subboss.discord_id)}</span></td><td><span class="pill pill-blue">◇ SUB-JEFE</span></td>${canManage ? '<td><span class="muted">Autoridad</span></td>' : ''}</tr>`);
+    rows.push(`<tr><td><strong>Sub-jefe Titular</strong></td><td><span class="discord-copy" onclick="copyText('${escapeHtml(bpTeam.subboss.discord_id)}')">${escapeHtml(bpTeam.subboss.discord_id)}</span></td><td><span class="pill pill-blue">◇ SUB-JEFE</span></td>${canManage ? '<td><span class="muted">Titular</span></td>' : ''}</tr>`);
   }
   for (const m of bpTeam.members || []) {
-    const isSub = m.role === 'Sub-jefe';
-    const toggleBtn = isSub
-      ? `<button class="btn btn-yellow btn-sm" onclick="changeTeamMemberRole('${escapeHtml(m.discord_id)}', 'Empleado')">↓ Degradar</button>`
-      : `<button class="btn btn-blue btn-sm" onclick="changeTeamMemberRole('${escapeHtml(m.discord_id)}', 'Sub-jefe')">↑ Ascender a Sub-jefe</button>`;
+    const role = m.role === 'Jefe' ? 'Jefe' : m.role === 'Sub-jefe' ? 'Sub-jefe' : 'Empleado';
+    const pillHtml = role === 'Jefe'
+      ? '<span class="pill pill-green">☆ JEFE</span>'
+      : role === 'Sub-jefe'
+      ? '<span class="pill pill-blue">◇ SUB-JEFE</span>'
+      : '<span class="pill pill-gray">• EMPLEADO</span>';
+
+    let actionTd = '';
+    if (canManage) {
+      if (role === 'Jefe' && !canAssignBoss) {
+        actionTd = '<td><span class="muted">Protegido</span></td>';
+      } else {
+        const roleSelect = `<select style="width:auto; padding:6px 10px; font-size:0.82rem;" onchange="changeTeamMemberRole('${escapeHtml(m.discord_id)}', this.value)">
+          <option value="Empleado" ${role === 'Empleado' ? 'selected' : ''}>Empleado</option>
+          <option value="Sub-jefe" ${role === 'Sub-jefe' ? 'selected' : ''}>Sub-jefe</option>
+          ${canAssignBoss ? `<option value="Jefe" ${role === 'Jefe' ? 'selected' : ''}>Jefe</option>` : ''}
+        </select>`;
+        actionTd = `<td><div class="action-group" style="align-items:center;">${roleSelect}<button class="btn btn-red btn-sm" onclick="removeTeamMember('${escapeHtml(m.discord_id)}')">✕ Quitar</button></div></td>`;
+      }
+    }
+
     rows.push(`<tr>
       <td><strong>${escapeHtml(m.name || 'Miembro')}</strong></td>
       <td><span class="discord-copy" onclick="copyText('${escapeHtml(m.discord_id)}')">${escapeHtml(m.discord_id)}</span></td>
-      <td>${isSub ? '<span class="pill pill-blue">◇ SUB-JEFE</span>' : '<span class="pill pill-gray">• EMPLEADO</span>'}</td>
-      ${canManage ? `<td><div class="action-group">${toggleBtn}<button class="btn btn-red btn-sm" onclick="removeTeamMember('${escapeHtml(m.discord_id)}')">✕ Quitar</button></div></td>` : ''}
+      <td>${pillHtml}</td>
+      ${actionTd}
     </tr>`);
   }
 
@@ -1956,7 +1990,10 @@ window.changeTeamMemberRole = async (discordId, nextRole) => {
   try {
     const res = await api(`/api/panel/${activeBizId}/team/${discordId}/role`, { method: 'PATCH', body: JSON.stringify({ role: nextRole }) });
     showBotFeedback(res.message, res.discordSync);
-  } catch (err) { showToast(err.message); }
+  } catch (err) {
+    showToast(err.message);
+    loadBusinessPanelAll();
+  }
 };
 
 window.removeTeamMember = async (discordId) => {
